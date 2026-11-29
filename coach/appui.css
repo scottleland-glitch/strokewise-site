@@ -3431,3 +3431,8 @@
 /* v272 (Scott): a dot for each tournament day on the practice charts (like the round ticks on Trends) */
 .appui .wkchart .wktdot { fill: #c99a2a; stroke: #fff; stroke-width: 1; }
 .appui .tdkey { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #c99a2a; vertical-align: 1px; margin-right: 2px; }
+/* v280 (app): drills on the Practice next list – hand-scoped from the app's styles.css (postcss not available for scope-css.js); read-only, no buttons */
+.appui .pldrill { display: grid; gap: 2px; margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(31, 111, 74, .08); }
+.appui .pldrlbl { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #1f6f4a; }
+.appui .pldrill .pldrname { font-size: 15px; }
+.appui .pltext .pldrill small.pldrlv { font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #43525f; }

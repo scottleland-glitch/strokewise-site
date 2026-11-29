@@ -39,6 +39,7 @@ Routes (after `#/a/<athlete id>`): *(overview)* · `rounds` · `round/<id>` · `
 - **Recent practice** (`recent`): one row per day; open a day, click a session for `practice/<id>`.
 - **Playing and practice · by week** (`playing`): hours on the course against practice hours.
 - The Practice plan sub-tab is now just the app's plan list (`plan`), since the rest lives on the Practice tab.
+- v280 drills: each Practice next item shows its assigned drill (group, level, goal, last scores), read-only. `lib/drills.js` is the app's copy; `lib/plan.js` and `lib/mygame.js` carry only the v280 drill changes (plan items' `fam` / `sub`, drill fields kept on practice logs) – the rest of those copies is still older than the app. `appviews.js` has `planDrill` / `drillLineHTML` added and the drill in `prWords`, by hand; the drill styles are hand-scoped at the end of `appui.css` (postcss wasn't available). The athlete's Swap is kept on their phone only, so the coach sees the plan's own pick.
 
 Hand-written on the web side (`pages.js` / `app.js`), not generated:
 - `swipers()`: the app's `swipeCard()` without full screen – dots follow the swipe, the page survives a re-render (`view.wkPage` / `view.prPage`), and ‹ › plus clickable dots on a computer (the arrows hide on touch screens).
