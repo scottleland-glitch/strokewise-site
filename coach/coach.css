@@ -403,3 +403,10 @@ html body .clubtab .p3tag { display: block; font-size: 10px; font-weight: 600; c
 .dspshotrp { display: block; width: 100%; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .dspshotin { animation: none; } }
 .dspshot .dspshotrp { background: #1f2d38; border-color: #1f2d38; color: #fff; min-height: 48px; border-radius: 14px; font-size: 16px; font-weight: 600; }
+/* v288 (Scott): By distance has 4 columns – no 760px minimum, so the numbers sit next to the distance on a phone (no sideways scroll) */
+table.rt.bydist { min-width: 0; width: 100%; }
+.rt.bydist th:last-child { white-space: normal; line-height: 1.2; }
+@media (max-width: 600px) {
+  .rt.bydist th, .rt.bydist td { padding-left: 6px; padding-right: 6px; }
+  .rt.bydist th:last-child { width: 72px; }
+}
