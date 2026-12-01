@@ -85,7 +85,7 @@
       h += '<div class="tilesm">' + tile('Score', '<b>' + S.strokes + '</b> <small>' + (row.full ? par(row.toPar) : row.holes + ' holes') + '</small>', yds ? yds + ' yd' : '') +
         tile('Strokes gained', sgv(S.sgTotal), 'vs ' + E(B.name)) + tile('Putts', S.putts, (S.putts / S.holesDone).toFixed(1) + ' per hole') +
         tile('Greens in regulation', S.girHoles ? Math.round(100 * S.gir / S.girHoles) + '%' : '–', S.gir + ' / ' + S.girHoles) + tile('Fairways hit', S.fwTotal ? Math.round(100 * S.fwHit / S.fwTotal) + '%' : '–', S.fwHit + ' / ' + S.fwTotal) +
-        tile('Penalties', S.penalties, 'strokes') + '</div>';
+        tile('Penalties', S.penalties, 'strokes') + tile('Tiger 5', SG.tiger5(r, S).n, 'rules broken') + '</div>'; // v290
       h += roundVsPractice(c.A, row, S);
       h += withAV(uid, function () { AV.setRound(id);
         var out = '<div class="card"><h3>Scorecard</h3><p class="sub">Hole by hole: par, length, score, strokes gained, putts, greens and fairways. Click a hole for its shots.</p>' + panel(AV.html.scorecard(r, S), 'sc') +
@@ -95,6 +95,7 @@
         out += '<div class="grid2 even"><div class="card"><h3>Round takeaway</h3>' + panel(AV.html.takeaway(r), 'tk') + '</div>' +
           '<div class="col"><div class="card"><h3>Quick view</h3>' + panel(AV.html.quick(S), 'qv') + '<div style="height:10px"></div>' + puttBrk(r) + '</div>' +
           '<div class="card"><h3>Round stats</h3><p class="sub">Click a row for the detail. Rows with a map open it: miss patterns, greens, putt reads, club numbers.</p>' + panel(AV.html.tiles(S) + AV.html.curves(r, bl, S), 'stats') + '</div></div></div>';
+        out += t5Card(uid, id, r, S); // v290
         out += '<div class="card"><h3>By distance</h3><p class="sub">Shots, strokes gained and where the ball finished, by distance from the hole.</p>' + byDist(S) + '</div>';
         return out; });
       h += shotsCard(uid, row, S);
@@ -133,6 +134,16 @@
       SG.BASELINES.forEach(function (b) { var S = SG.summarize(r, b.id);
         h += '<tr class="clk' + (b.id === bl ? ' cur' : '') + '" data-act="setbl" data-v="' + b.id + '" tabindex="0"><td class="l">' + E(b.name) + (b.status === 'estimated' ? '<sup>est</sup>' : '') + '</td>' + ['tee', 'approach', 'short', 'bunker', 'putting'].map(function (k) { return '<td>' + sgv(S.cats[k].sg) + '</td>'; }).join('') + '<td><b>' + sgv(S.sgTotal) + '</b></td></tr>'; });
       return h + '</tbody></table></div><p class="note"><sup>est</sup> estimated benchmark.</p>';
+    }
+    // v290 (Scott): the Tiger 5 – same rules and counting as the app (lib/sg.js tiger5): each rule, how many, the holes (click one for its page)
+    function t5Card(uid, id, r, S) {
+      var T = SG.tiger5(r, S), rid = encodeURIComponent(id);
+      var rows = SG.T5_RULES.map(function (x) { var L = T.by[x.id], na = !T.full && (x.id === 'u150' || x.id === 'easy');
+        return '<tr class="' + (L.length ? 'hit' : 'none') + '"><td class="l">' + E(x.name) + '</td><td>' + (na ? '–' : L.length) + '</td><td class="l t5holes">' +
+          (na ? '<span class="muted">needs shots</span>' : L.map(function (n) { return '<a class="t5h" href="' + H(uid, 'round/' + rid + '/hole/' + n) + '">' + n + '</a>'; }).join('')) + '</td></tr>'; }).join('');
+      return '<div class="card t5card"><div class="cardhead"><div><h3>Tiger 5</h3><p class="sub">Mistakes to keep off the card. Click a hole for its shots.</p></div><b class="t5n' + (T.n ? '' : ' zero') + '">' + T.n + '</b></div>' +
+        '<table class="rt t5"><thead><tr><th class="l">Rule</th><th>Broken</th><th class="l">Holes</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<p class="note">One bad score per hole at most (double, else par-5 bogey, else bogey from inside 150 yd – penalties add nothing); a 3-putt or blown easy save adds on top. Bogey inside 150 = a shot from 150 yd or less still in regulation. Easy save = the shot for par from ' + SG.T5_EASY_YD + ' yd or less (fairway, fringe or light rough) after a missed green, not down in two.</p></div>';
     }
     function byDist(S) {
       var groups = [['Approach', SG.APPR_BUCKETS.map(function (b) { return b.id; })], ['Short game', [SG.SHORT_BUCKET]], ['Bunker', [SG.BUNKER_BUCKET]], ['Putting', ['0-5 ft', '5-15 ft', '15-30 ft', '30+ ft']]];

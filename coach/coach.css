@@ -420,3 +420,12 @@ table.rt.bydist { min-width: 0; width: 100%; }
   .rt.shots .sgc { position: sticky; right: 0; background: #fff; box-shadow: -6px 0 6px -6px rgba(0, 0, 0, .18); }
   .rt.shots thead .sgc { background: #fff; }
 }
+/* v290 (Scott): Tiger 5 card on the round page */
+.t5card .cardhead { align-items: flex-start; } .t5card .t5n { font-size: 44px; font-weight: 400; line-height: 1; color: #b23a2e; } .t5card .t5n.zero { color: #2e7d46; }
+table.rt.t5 { min-width: 0; } .rt.t5 tr.none td { color: var(--soft); } .rt.t5 tr.hit td:nth-child(2) { color: #b23a2e; font-weight: 700; }
+.rt.t5 td.t5holes { white-space: normal; max-width: none; } .rt.t5 .t5h { display: inline-block; min-width: 26px; margin: 2px 4px 2px 0; padding: 2px 7px; border-radius: 13px; text-align: center; font-size: 13px; font-weight: 600; text-decoration: none;
+  background: rgba(178, 58, 46, .1); border: 1px solid rgba(178, 58, 46, .35); color: #8e2c22; }
+@media (max-width: 600px) { .rt.t5 th, .rt.t5 td { padding-left: 6px; padding-right: 6px; } }
+.t5card .cardhead { flex-wrap: nowrap !important; justify-content: space-between; }
+table.rt.t5 { table-layout: fixed; width: 100%; } .rt.t5 th:nth-child(1) { width: 46%; } .rt.t5 th:nth-child(2) { width: 17%; } .rt.t5 th:nth-child(3) { width: 37%; }
+.rt.t5 td.l:first-child { white-space: normal; }

@@ -361,7 +361,15 @@
   var CLUBS = ['Driver', '3W', '5W', '7W', '4H', '5H', '5i', '6i', '7i', '8i', '9i', 'PW', '52', '54', '56', '58', '60'];
   // v92: any club name is kept (My Bag adds clubs like 4i, GW or 50); it only labels the shot – strokes gained never uses it
   function clubOf(s) { var c = s && typeof s.club === 'string' ? s.club.trim() : ''; return c && c.length <= 20 ? c : ''; }
+  // v242 (Scott): a score-only hole ({ so: true, score, putts }) – the score for history, putts if entered, GIR worked out
+  // (strokes − putts ≤ par − 2). No shots, so no strokes gained.
+  function scoreHole(hole) {
+    var sc = Number(hole.score) || 0, pt = hole.putts === '' || hole.putts == null ? null : Number(hole.putts), par = Number(hole.par) || 4, done = !!hole.finished && sc > 0;
+    return { shots: [], bad: null, problem: '', complete: sc > 0, finished: !!hole.finished, rows: 0, liveStrokes: sc, strokes: sc, penalties: 0, putts: pt == null ? 0 : pt, puttsKnown: pt != null,
+      done: done, gir: pt == null ? null : sc - pt <= par - 2, girShot: null, regShot: null, fairway: null, pin: normPin(hole.pin), appr: null, prox: null, sg: 0, scoreOnly: true };
+  }
   function analyzeHole(hole, baseline) {
+    if (hole && hole.so) return scoreHole(hole);
     var bad = null, problem = '', complete = null, finished = true, rowsFmt = !!hole.rows, nRows = 0, liveStrokes = 0, raw = hole.rows || hole.shots || [];
     if (rowsFmt) {
       var conv = rowsToShots(hole.rows); bad = conv.bad; problem = conv.problem; complete = conv.complete;
@@ -522,6 +530,44 @@
     return { n: list.length, hits: hits.length, misses: list.length - hits.length, hitPct: list.length ? 100 * hits.length / list.length : null,
       avgHitFt: avg(hits.filter(function (m) { return m.ft != null; })), avgAllFt: avg(withFt), noProx: list.length - withFt.length };
   }
+  // v287 (Scott): the Tiger 5 – five mistakes to keep off the card (Scott Fawcett / DECADE, credited to Tiger Woods). One finished hole can
+  // break more than one: 1 par-5 bogey (6+ on a par 5), 2 double bogey or worse, 3 three-putt (3+ putts), 5 blown easy save (green missed in
+  // regulation, the shot for par played from 10 yd or less in the fairway / fringe / light rough – not a bunker, not deep rough – and not down in
+  // two from there), 4 bogey inside 150 (a shot from 150 yd or less still in regulation – par 3 tee shot, par 4 2nd, par 5 2nd / 3rd – then bogey
+  // or worse). Scott: 1, 2 and 4 are the score – at most one per hole (a double beats a par-5 bogey beats a bogey inside 150), however many penalties;
+  // 3 and 5 are mistakes that add on top. 4 also gives way to 3 and 5 (they explain the bogey). So a hole counts 0–3.
+  // Score-only holes: 1 and 2 always, 3 when putts were entered; 4 and 5 need shots.
+  var T5_RULES = [{ id: 'par5', name: 'Bogey on a par 5', short: 'Par-5 bogey' }, { id: 'dbl', name: 'Double bogey or worse', short: 'Double+' },
+    { id: 'three', name: '3-putt', short: '3-putt' }, { id: 'u150', name: 'Bogey from inside 150 yd', short: 'Bogey < 150' }, { id: 'easy', name: 'Blown easy save', short: 'Easy save' }];
+  var T5_EASY_YD = 10, T5_U150_YD = 150, T5_EASY_LIES = { fairway: 1, rough: 1 };
+  function tiger5Hole(a, par) {
+    var o = { par5: 0, dbl: 0, three: 0, u150: 0, easy: 0, n: 0 }; par = Number(par) || 4;
+    if (!a || !a.done || a.off) return o;
+    var sc = a.strokes;
+    if (sc >= par + 2) o.dbl = 1;
+    else if (par === 5 && sc === 6) o.par5 = 1; // Scott: one score mistake per hole – a par-5 double is a double (1), not a double and a par-5 bogey
+    if ((!a.scoreOnly || a.puttsKnown) && a.putts >= 3) o.three = 1;
+    if (!a.scoreOnly && a.shots) {
+      var used = 0, had150 = false, easyTry = false;
+      a.shots.forEach(function (r) {
+        var off = r.start.lie !== 'green';
+        if (off && used + 1 <= par - 2 && r.start.dist <= T5_U150_YD) had150 = true;
+        if (off && !a.gir && used === par - 2 && T5_EASY_LIES[r.start.lie] && r.start.dist <= T5_EASY_YD) easyTry = true;
+        used += 1 + r.penStrokes; });
+      if (easyTry && sc > par) o.easy = 1;
+      if (had150 && sc >= par + 1 && !o.par5 && !o.dbl && !o.three && !o.easy) o.u150 = 1;
+    }
+    o.n = o.par5 + o.dbl + o.three + o.u150 + o.easy;
+    return o;
+  }
+  // a round: totals per rule + the holes behind each (hole numbers, 1-based); full = every rule could be checked (not score only)
+  function tiger5(round, S) {
+    S = S || summarize(round); var T = { n: 0, holes: 0, full: !round.scoreOnly, by: {} };
+    T5_RULES.forEach(function (x) { T.by[x.id] = []; });
+    (S.holes || []).forEach(function (a, i) { if (!a || !a.done || a.off) return; T.holes++;
+      var o = tiger5Hole(a, (round.holes[i] || {}).par); T5_RULES.forEach(function (x) { if (o[x.id]) T.by[x.id].push(i + 1); }); T.n += o.n; });
+    return T;
+  }
   function summarize(round, baseline) {
     baseline = baseline || round.baseline || 'pga';
     var S = {
@@ -529,16 +575,26 @@
       fwHit: 0, fwTotal: 0, gir: 0, girHoles: 0,
       teeLeft: 0, teeRight: 0, apprLeft: 0, apprRight: 0, apprShort: 0, apprOver: 0, allLeft: 0, allRight: 0,
       apprMiss: [], girMap: [], teeMap: [], pinHoles: [], noPin: 0, proxList: [], puttList: [],
-      sgTotal: 0,
+      sgTotal: 0, expTotal: 0, layupSG: 0, // v256: expTotal = benchmark's expected strokes for the counted holes; layupSG = raw SG of layup tee shots (left out of sgTotal)
       cats: { tee: { sg: 0, n: 0 }, approach: { sg: 0, n: 0 }, short: { sg: 0, n: 0 }, bunker: { sg: 0, n: 0 }, putting: { sg: 0, n: 0 } },
       buckets: {}, holes: []
     };
     var order = ['Tee shots'].concat(APPR_BUCKETS.map(function (b) { return b.id; }), [SHORT_BUCKET, BUNKER_BUCKET,
       '0-5 ft', '5-15 ft', '15-30 ft', '30+ ft']);
     order.forEach(function (b) { S.buckets[b] = { sg: 0, n: 0, proxSum: 0, proxN: 0, proxEx: 0, proxFt: null }; });
+    S.scoreOnly = !!round.scoreOnly; S.puttHoles = 0; S.statHoles = 0; S.offHoles = [];
     (round.holes || []).forEach(function (h, hi) {
       var a = analyzeHole(h, baseline);
       S.holes.push(a);
+      // v254 (Scott): a hole ticked off "In stats" on the scorecard keeps its score in the round (strokes, to par, holes done)
+      // but nothing else – no strokes gained, putts, greens, fairways, misses. S.statHoles = the holes that do count (use it to scale stats).
+      if (h.nostats && a.done) { a.off = true; S.holesStarted++; S.holesDone++; S.strokes += a.strokes; S.par += Number(h.par) || 4; S.offHoles.push(hi + 1); return; }
+      if (a.scoreOnly) { // v242: score, putts (when entered) and GIR from them – nothing else
+        if (!a.complete) return; S.holesStarted++; if (!a.done) return;
+        S.holesDone++; S.statHoles++; S.strokes += a.strokes; S.par += Number(h.par) || 4;
+        if (a.puttsKnown) { S.putts += a.putts; S.puttHoles++; S.girHoles++; if (a.gir) S.gir++; }
+        return;
+      }
       if (!a.shots.length) return;
       S.holesStarted++;
       if (!a.done) return; // only finished holes count toward totals and stats
@@ -555,11 +611,12 @@
           endFt: r.end.lie === 'holed' ? 0 : r.end.lie === 'green' ? r.end.dist : r.end.dist * 3, endDir: r.end.lie === 'holed' ? '' : (r.dir || ''), endLie: r.end.lie });
       });
       for (var q = S.puttList.length - pn; q < S.puttList.length; q++) S.puttList[q].holePutts = pn; // putts the hole ended with
-      S.holesDone++; S.strokes += a.strokes; S.par += Number(h.par);
+      S.holesDone++; S.statHoles++; S.strokes += a.strokes; S.par += Number(h.par); S.puttHoles++;
+      S.expTotal += a.shots[0].eStart; // v256: expTotal - strokes = sgTotal + layupSG (strokes gained telescopes)
       S.girHoles++; if (a.gir) S.gir++;
       if (a.fairway !== null) { S.fwTotal++; if (a.fairway) S.fwHit++; }
       a.shots.forEach(function (r) {
-        if (r.layup) { S.layups = (S.layups || 0) + 1; if (r.side === 'L') { S.allLeft++; S.teeLeft++; } if (r.side === 'R') { S.allRight++; S.teeRight++; } return; }
+        if (r.layup) { S.layups = (S.layups || 0) + 1; S.layupSG += r.sgRaw || 0; if (r.side === 'L') { S.allLeft++; S.teeLeft++; } if (r.side === 'R') { S.allRight++; S.teeRight++; } return; }
         S.sgTotal += r.sg;
         S.cats[r.cat].sg += r.sg; S.cats[r.cat].n++;
         var B = S.buckets[r.bucket]; B.sg += r.sg; B.n++;
@@ -763,11 +820,12 @@
 
   // Backup file: { app: 'golf-shot-tracker', kind: 'rounds-backup', version: 1, exported: ISO, rounds: [...] }
   function hasWedges(w) { var ok = function (o) { return !!(o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length); }; var grid = function (g) { return g && typeof g === 'object' && ((Array.isArray(g.clubs) && g.clubs.length) || (Array.isArray(g.rows) && g.rows.length)); }; return !!(w && (ok(w.rows) || ok(w.low) || grid(w.clock) || grid(w.ladder) || w.mode === 'clock' || w.mode === 'ladder')); } // v94: High (rows) or Low (low) flight; v227: clock matrix; v228: ladder matrix too
-  function makeBackup(rounds, now, player, courses, bag, wedges, practice, sgtests) {
+  function makeBackup(rounds, now, player, courses, bag, wedges, practice, sgtests, sim) {
     var o = { app: 'golf-shot-tracker', kind: 'rounds-backup', version: 1, exported: (now || new Date()).toISOString(), count: rounds.length, rounds: rounds };
     if (player) o.player = player; if (courses && courses.length) o.courses = courses; if (bag && Array.isArray(bag.clubs) && bag.clubs.length) o.bag = bag;
     if (hasWedges(wedges)) o.wedges = wedges; // v93 wedge chart
     if (Array.isArray(practice) && practice.length) o.practice = practice; // v142 practice log
+    if (Array.isArray(sim) && sim.length) o.sim = sim; // v245 sim dispersion sessions
     if (Array.isArray(sgtests) && sgtests.length) o.sgtests = sgtests; return o; // v166 short game tests
   }
   // Accepts a backup object (or a bare array of rounds). Returns {rounds} or {error}.
@@ -778,11 +836,12 @@
     var wedges = data && !Array.isArray(data) && hasWedges(data.wedges) ? data.wedges : null; // v93 wedge chart
     var practice = data && !Array.isArray(data) && Array.isArray(data.practice) ? data.practice.filter(function (e) { return e && typeof e.id === 'string' && typeof e.spoke === 'string' && Number(e.min) > 0; }) : []; // v142
     var sgtests = data && !Array.isArray(data) && Array.isArray(data.sgtests) ? data.sgtests.filter(function (t) { return t && typeof t.id === 'string' && t.shots && typeof t.shots === 'object'; }) : []; // v166
-    var list = Array.isArray(data) ? data : data && Array.isArray(data.rounds) ? data.rounds : crs.length || bag || wedges || practice.length || sgtests.length ? [] : null;
+    var sim = data && !Array.isArray(data) && Array.isArray(data.sim) ? data.sim.filter(function (x) { return x && typeof x.id === 'string' && Array.isArray(x.shots); }) : []; // v245
+    var list = Array.isArray(data) ? data : data && Array.isArray(data.rounds) ? data.rounds : crs.length || bag || wedges || practice.length || sgtests.length || sim.length ? [] : null;
     if (!list) return { error: 'That file is not a golf backup (no rounds in it).' };
     var ok = list.filter(function (r) { return r && typeof r.id === 'string' && r.id && Array.isArray(r.holes); });
     if (list.length && !ok.length) return { error: 'That file is not a golf backup (the rounds in it are not readable).' };
-    var res = { rounds: ok, skipped: list.length - ok.length, courses: crs }; if (bag) res.bag = bag; if (wedges) res.wedges = wedges; if (practice.length) res.practice = practice; if (sgtests.length) res.sgtests = sgtests; return res;
+    var res = { rounds: ok, skipped: list.length - ok.length, courses: crs }; if (bag) res.bag = bag; if (wedges) res.wedges = wedges; if (practice.length) res.practice = practice; if (sgtests.length) res.sgtests = sgtests; if (sim.length) res.sim = sim; return res;
   }
   /**
    * Merge backup rounds into the phone's rounds by id. New ids are added, identical rounds are left
@@ -812,7 +871,7 @@
   // Empty round = no shot entered beyond (at most) a tee yardage on each hole.
   // v219: a score on the 18-hole scale – 18 holes as played, a complete 9 doubled (for averages and Trends)
   function score18(S) { return !S ? null : S.holesDone === 18 ? S.strokes : S.holesDone === 9 && S.holes.length === 9 ? S.strokes * 2 : null; }
-  function roundEmpty(r) { return !(r.holes || []).some(function (h) { var rw = h.rows || []; return rw.length > 1 || rw.some(function (x) { return x.loc && x.loc !== 'tee'; }); }); }
+  function roundEmpty(r) { return !(r.holes || []).some(function (h) { if (h.so) return h.score > 0 || !!h.finished; /* v242: a score-only hole with a score is data */ var rw = h.rows || []; return rw.length > 1 || rw.some(function (x) { return x.loc && x.loc !== 'tee'; }); }); }
   // Fold empty stub rounds into a real round played the same local day (course copied over if the real one has none).
   // Only rounds with no shots are ever removed, so no data can be lost. Returns { rounds, folded }.
   function foldStubs(list, dayOf, keepId) {
@@ -953,14 +1012,14 @@
   }
   // weighted strokes gained per entry over several rounds' buckets (null when there are none)
   function bucketAvg(list) { var n = 0, sg = 0; (list || []).forEach(function (b) { if (b && b.n) { n += b.n; sg += b.sg; } }); return n ? sg / n : null; }
-  var api = { slug: slug, score18: score18, puttMissGrid: puttMissGrid, statsFileName: statsFileName, CHIP_MAX_YD: CHIP_MAX_YD, BUNKER_MAX_YD: BUNKER_MAX_YD, BUNKER_BUCKET: BUNKER_BUCKET, CHIP_LIES: CHIP_LIES, CHIP_BANDS: CHIP_BANDS, FP_BANDS: FP_BANDS, puttBand: puttBand, chipLie: chipLie, chipBand: chipBand, statBuckets: statBuckets, bucketAvg: bucketAvg, PMISS_GROUPS: PMISS_GROUPS, puttsInside10: puttsInside10, trendAvg: trendAvg, lastN: lastN, PMISS_MAX_FT: PMISS_MAX_FT, LAG_INSIDE_FT: LAG_INSIDE_FT, lagPutt: lagPutt, lagGood: lagGood, lagStats: lagStats, firstPutt: firstPutt, pmissList: pmissList, lagList: lagList, pmissGroup: pmissGroup, pmissClass: pmissClass, pmissStats: pmissStats, pmissScale: pmissScale, CLUBS: CLUBS, arrivalDepth: arrivalDepth, roundEmpty: roundEmpty, foldStubs: foldStubs, pdfSafe: pdfSafe, reportFileName: reportFileName, pinSegments: pinSegments, REPORT_GROUPS: REPORT_GROUPS, reportGroup: reportGroup, SHORT_MAX_YD: SHORT_MAX_YD, SHORT_BUCKET: SHORT_BUCKET, APPR_BUCKETS: APPR_BUCKETS, apprBucket: apprBucket, proxAfterFt: proxAfterFt, puttKind: puttKind, threePutts: threePutts, puttScale: puttScale, puttRadius: puttRadius, puttPlace: puttPlace, PUTT_BANDS: PUTT_BANDS, puttGroup: puttGroup, puttStats: puttStats, makeBackup: makeBackup, parseBackup: parseBackup, mergeRounds: mergeRounds, conflictsOf: conflictsOf, PROX_LIES: PROX_LIES, lieGroup: lieGroup, proxByLie: proxByLie, proxWarnings: proxWarnings, PROX_BUCKETS: PROX_BUCKETS, inBucket: inBucket, roundYd: roundYd, proxStats: proxStats, reachedGreen: reachedGreen, PIN_GRID: PIN_GRID, PIN_NAME: PIN_NAME, normPin: normPin, DIR8: DIR8, DIR_NAME: DIR_NAME, DIR_ANGLE: DIR_ANGLE, normDir: normDir, expected: expected, expectedPGA: expectedPGA, BASELINES: BASELINES, baseline: function (id) { return BL[id] || BL.pga; },
+  var api = { T5_RULES: T5_RULES, T5_EASY_YD: T5_EASY_YD, tiger5Hole: tiger5Hole, tiger5: tiger5, slug: slug, score18: score18, puttMissGrid: puttMissGrid, statsFileName: statsFileName, CHIP_MAX_YD: CHIP_MAX_YD, BUNKER_MAX_YD: BUNKER_MAX_YD, BUNKER_BUCKET: BUNKER_BUCKET, CHIP_LIES: CHIP_LIES, CHIP_BANDS: CHIP_BANDS, FP_BANDS: FP_BANDS, puttBand: puttBand, chipLie: chipLie, chipBand: chipBand, statBuckets: statBuckets, bucketAvg: bucketAvg, PMISS_GROUPS: PMISS_GROUPS, puttsInside10: puttsInside10, trendAvg: trendAvg, lastN: lastN, PMISS_MAX_FT: PMISS_MAX_FT, LAG_INSIDE_FT: LAG_INSIDE_FT, lagPutt: lagPutt, lagGood: lagGood, lagStats: lagStats, firstPutt: firstPutt, pmissList: pmissList, lagList: lagList, pmissGroup: pmissGroup, pmissClass: pmissClass, pmissStats: pmissStats, pmissScale: pmissScale, CLUBS: CLUBS, arrivalDepth: arrivalDepth, roundEmpty: roundEmpty, foldStubs: foldStubs, pdfSafe: pdfSafe, reportFileName: reportFileName, pinSegments: pinSegments, REPORT_GROUPS: REPORT_GROUPS, reportGroup: reportGroup, SHORT_MAX_YD: SHORT_MAX_YD, SHORT_BUCKET: SHORT_BUCKET, APPR_BUCKETS: APPR_BUCKETS, apprBucket: apprBucket, proxAfterFt: proxAfterFt, puttKind: puttKind, threePutts: threePutts, puttScale: puttScale, puttRadius: puttRadius, puttPlace: puttPlace, PUTT_BANDS: PUTT_BANDS, puttGroup: puttGroup, puttStats: puttStats, makeBackup: makeBackup, parseBackup: parseBackup, mergeRounds: mergeRounds, conflictsOf: conflictsOf, PROX_LIES: PROX_LIES, lieGroup: lieGroup, proxByLie: proxByLie, proxWarnings: proxWarnings, PROX_BUCKETS: PROX_BUCKETS, inBucket: inBucket, roundYd: roundYd, proxStats: proxStats, reachedGreen: reachedGreen, PIN_GRID: PIN_GRID, PIN_NAME: PIN_NAME, normPin: normPin, DIR8: DIR8, DIR_NAME: DIR_NAME, DIR_ANGLE: DIR_ANGLE, normDir: normDir, expected: expected, expectedPGA: expectedPGA, BASELINES: BASELINES, baseline: function (id) { return BL[id] || BL.pga; },
     CALIB_ROUND: CALIB_ROUND, catLoss: catLoss, analyzeHole: analyzeHole, summarize: summarize,
     rowsToShots: rowsToShots, shotsToRows: shotsToRows, migrateV2Rows: migrateV2Rows, v1ToRows: v1ToRows, holeYards: holeYards,
     rowUnit: rowUnit, isHoled: isHoled, isRetee: isRetee, holedKind: holedKind, lieOf: lieOf, distOf: distOf, rowStrokes: rowStrokes, isPenalty: isPenalty,
     YARDS: YARDS, OFF_GREEN: OFF_GREEN, FEET: FEET, PUTTS: PUTTS,
     // v150: the ONE place the app version lives – must equal the sw.js cache name ('golf-sg-' + VERSION). It sits in a cached file,
     // so Settings shows the version of the code actually running (config.js is network-first and could run ahead).
-    LONG_PAST_MAX_YD: LONG_PAST_MAX_YD, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v235' };
+    LONG_PAST_MAX_YD: LONG_PAST_MAX_YD, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v287' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SG = api;
 })(this);
