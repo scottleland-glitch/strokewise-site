@@ -145,16 +145,16 @@
     function shotRow(uid, rid, hi, s, bl) {
       var res = s.end.lie === 'holed' ? 'Holed' : lieName(s.end.lie) + ' ' + dist(s.end.lie, s.end.dist), put = s.start.lie === 'green';
       var miss = s.pen !== 'none' ? (s.ob ? 'OB' : 'Penalty') + (s.penStrokes > 1 ? ' +' + s.penStrokes : ' +1') : s.dir ? (DIRW[s.dir] || s.dir) : '';
-      return '<tr class="shot c-' + s.cat + '"><td>' + s.n + '</td><td class="l">' + lieName(s.start.lie) + ' ' + dist(s.start.lie, s.start.dist) + '</td><td class="l">' + res + '</td><td class="l">' + E(s.club || (put ? 'Putter' : '')) + '</td><td class="l">' + E(miss) + '</td><td class="l">' + E(put ? readTxt(s.rd) : '') + '</td><td class="l">' + CAT_NAME[s.cat] + '</td><td>' + sgv(s.sg, 2) + '</td></tr>';
+      return '<tr class="shot c-' + s.cat + '"><td>' + s.n + '</td><td class="l">' + lieName(s.start.lie) + ' ' + dist(s.start.lie, s.start.dist) + '</td><td class="l">' + res + '</td><td class="l">' + E(s.club || (put ? 'Putter' : '')) + '</td><td class="l">' + E(miss) + '</td><td class="l pr">' + E(put ? readTxt(s.rd) : '') + '</td><td class="l ct">' + CAT_NAME[s.cat] + '</td><td class="sgc">' + sgv(s.sg, 2) + '</td></tr>';
     }
-    var SHOT_HEAD = '<thead><tr><th>#</th><th class="l">From</th><th class="l">To</th><th class="l">Club</th><th class="l">Miss</th><th class="l">Putt read</th><th class="l">Category</th><th>SG</th></tr></thead>';
+    var SHOT_HEAD = '<thead><tr><th>#</th><th class="l">From</th><th class="l">To</th><th class="l">Club</th><th class="l">Miss</th><th class="l pr">Putt read</th><th class="l ct">Category</th><th class="sgc">SG</th></tr></thead>';
     function shotsCard(uid, row, S) {
       var r = row.round, rid = encodeURIComponent(row.id), cats = ['all', 'tee', 'approach', 'short', 'bunker', 'putting'];
       var h = '<div class="card"><div class="cardhead"><div><h3>Every shot</h3><p class="sub">Strokes gained on each shot. Click a hole for its page.</p></div><div class="seg" role="group" aria-label="Shot filter">' +
         cats.map(function (k) { return '<button data-act="shotcat" data-v="' + k + '" class="' + (SHOTS.cat === k ? 'on' : '') + '">' + (k === 'all' ? 'All' : CAT_NAME[k]) + '</button>'; }).join('') + '</div></div>';
       if (SHOTS.worst) {
         var all = []; S.holes.forEach(function (hh, hi) { hh.shots.forEach(function (s) { if (!s.layup && (SHOTS.cat === 'all' || s.cat === SHOTS.cat)) all.push({ hi: hi, s: s }); }); }); all.sort(function (a, b) { return a.s.sg - b.s.sg; });
-        h += '<p><button class="linkbtn" data-act="shotworst">Show in hole order</button></p><div class="scroll"><table class="rt shots"><thead><tr><th class="l">Hole</th>' + SHOT_HEAD.replace('<thead><tr>', '') + '<tbody>' + all.map(function (x) { return shotRow(uid, rid, x.hi, x.s).replace('<td>' + x.s.n + '</td>', '<td class="l"><a href="' + H(uid, 'round/' + rid + '/hole/' + (x.hi + 1)) + '">Hole ' + (x.hi + 1) + '</a> · shot ' + x.s.n + '</td>'); }).join('') + '</tbody></table></div>';
+        h += '<p><button class="linkbtn" data-act="shotworst">Show in hole order</button></p><div class="scroll"><table class="rt shots worst">' + SHOT_HEAD.replace('<th>#</th>', '<th class="l">Hole</th>') + '<tbody>' + all.map(function (x) { return shotRow(uid, rid, x.hi, x.s).replace('<td>' + x.s.n + '</td>', '<td class="l"><a href="' + H(uid, 'round/' + rid + '/hole/' + (x.hi + 1)) + '">H' + (x.hi + 1) + '</a> · ' + x.s.n + '</td>'); }).join('') + '</tbody></table></div>';
       } else {
         h += '<p><button class="linkbtn" data-act="shotworst">Show worst shots first</button></p><div class="scroll"><table class="rt shots">' + SHOT_HEAD + '<tbody>';
         S.holes.forEach(function (hh, hi) { var hole = r.holes[hi], list = hh.shots.filter(function (s) { return SHOTS.cat === 'all' || s.cat === SHOTS.cat; }); if (!hh.done || !list.length) return;

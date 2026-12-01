@@ -410,3 +410,13 @@ table.rt.bydist { min-width: 0; width: 100%; }
   .rt.bydist th, .rt.bydist td { padding-left: 6px; padding-right: 6px; }
   .rt.bydist th:last-child { width: 72px; }
 }
+/* v289 (Scott): Every shot on a phone – small type, tight rows, Putt read + Category hidden (the filter and hole rows say it), SG pinned on the right */
+@media (max-width: 600px) {
+  table.rt.shots { min-width: 0; width: max-content; font-size: 12.5px; }
+  .rt.shots th, .rt.shots td { padding: 5px 6px; }
+  .rt.shots th { font-size: 10.5px; padding-top: 6px; padding-bottom: 6px; }
+  .rt.shots .pr, .rt.shots .ct { display: none; }
+  .rt.shots tr.hole td { padding: 7px 6px; font-size: 13px; }
+  .rt.shots .sgc { position: sticky; right: 0; background: #fff; box-shadow: -6px 0 6px -6px rgba(0, 0, 0, .18); }
+  .rt.shots thead .sgc { background: #fff; }
+}
