@@ -429,3 +429,22 @@ table.rt.t5 { min-width: 0; } .rt.t5 tr.none td { color: var(--soft); } .rt.t5 t
 .t5card .cardhead { flex-wrap: nowrap !important; justify-content: space-between; }
 table.rt.t5 { table-layout: fixed; width: 100%; } .rt.t5 th:nth-child(1) { width: 46%; } .rt.t5 th:nth-child(2) { width: 17%; } .rt.t5 th:nth-child(3) { width: 37%; }
 .rt.t5 td.l:first-child { white-space: normal; }
+
+/* v291 (Scott): My Game › Choose (the app's v288 styles, scoped to .appui) – the Stats round picker (events + ticks) under the Last rounds row */
+.appui .mygamepage .mgseg button.mgchoose { flex: 1.6; }
+.appui .mygamepage .mgpickbox { margin: 10px 0 4px; padding: 10px 10px 8px; border-radius: 18px; }
+.appui .mygamepage .mgpickbox .stnote { margin: 0 2px 4px; font-size: 13px; color: #43524a; }
+.appui .mygamepage .strounds { position: relative; max-height: 236px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin: 0 0 8px; padding: 3px; border-radius: 16px;
+  background: rgba(255, 255, 255, .6); border: 1px solid rgba(23, 48, 31, .1); }
+.appui .mygamepage .stri { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 10px; margin: 0; border: 1px solid transparent; border-radius: 12px; background: transparent;
+  box-shadow: none; text-align: left; font-size: 13.5px !important; font-weight: 300 !important; color: #2b3944; transform: none; }
+.appui .mygamepage .stri + .stri { margin-top: 1px; }
+.appui .mygamepage .stri.sel { background: rgba(255, 255, 255, .96); border-color: rgba(59, 130, 196, .35); box-shadow: 0 1px 4px rgba(20, 40, 60, .08); font-weight: 400 !important; }
+.appui .mygamepage .stri .strd { flex: none; width: 92px; color: #5c6a76; }
+.appui .mygamepage .stri .strc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appui .mygamepage .stri .strs { flex: none; font-variant-numeric: tabular-nums; } .appui .mygamepage .stri .strs small { font-size: 12px; color: #6a7783; }
+.appui .mygamepage .mgpickfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .appui .mygamepage .mgpickfoot span { font-size: 13.5px; font-weight: 600; color: #17301f; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appui .mygamepage .mgpickfoot .primary { width: auto; min-height: 36px; padding: 0 22px; margin: 0; }
+.appui .mygamepage .mgpicksum { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px 0; font-size: 14px; font-weight: 600; color: #17301f; }
+.appui .mygamepage .mgpicksum .txt { width: auto; min-height: 30px; padding: 0 12px; margin: 0; font-size: 14px; }
+.appui .mygamepage .mgpickfoot .primary { font-size: 15px !important; min-height: 36px !important; height: 36px; padding: 0 20px !important; line-height: 34px; } .appui .mygamepage .mgpickfoot span, .appui .mygamepage .mgpicksum { font-size: 14px !important; }
