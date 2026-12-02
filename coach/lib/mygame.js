@@ -7,6 +7,7 @@
 // Pure (tested in node: tests/mygame.test.js); app.js draws the page and the Home card.
 (function (root) {
   'use strict';
+  function nH(S) { return S.statHoles == null ? S.holesDone : S.statHoles; } // v254: holes that count in stats (older summaries: all)
   var SPOKES = [
     { k: 'drive', name: 'Driving', need: 20, span: 3, test: function (s) { return s.cat === 'tee'; } },
     { k: 'irons', name: 'Irons 100+', need: 15, span: 5, test: function (s) { return s.cat === 'approach' && s.start.lie !== 'green' && s.start.dist > 100; } },
@@ -32,6 +33,14 @@
     var from = t.length ? t[Math.min(n, t.length) - 1] : Date.now(), pfrom = t.length > n ? t[Math.min(2 * n, t.length) - 1] : null;
     return { id: 'r' + n, n: n, name: n === 1 ? 'Last round' : 'Last ' + n + ' rounds', short: n === 1 ? 'round' : n + ' rounds', days: null, win: { cur: [from, Infinity], prev: pfrom == null ? null : [pfrom, from] } };
   }
+  // v288 (Scott): rounds you choose – one round (its SG spider on its own), the rounds of a tournament, any set. Like the "last N rounds"
+  // periods (cur = from the first chosen round to the day after the last, prev = your usual before it) plus ids: only those rounds count.
+  function pickPeriod(ids, rounds, name) {
+    var L = (rounds || []).filter(function (r) { return ids && ids[r.id]; }), t = L.map(function (r) { return Date.parse(r.date); }).filter(function (x) { return !isNaN(x); }).sort(function (a, b) { return a - b; });
+    var n = L.length, from = t.length ? t[0] : Date.now(), to = t.length ? t[t.length - 1] + DAY : Date.now() + DAY, o = {};
+    L.forEach(function (r) { o[r.id] = true; });
+    return { id: 'pick', n: n, ids: o, name: name || (n === 1 ? 'Chosen round' : n + ' chosen rounds'), short: n === 1 ? 'round' : n + ' rounds', days: null, win: { cur: [from, to], prev: null } };
+  }
   // [from, to) in ms for the period and the one before it (all time has none before it).
   function windows(id, now) {
     var p = period(id), t = now == null ? Date.now() : +now;
@@ -44,14 +53,15 @@
 
   // Strokes gained per 18 holes in each spoke, plus the tiles' numbers, for a list of finished rounds.
   function shape(list, SG, bl) {
+    list = (list || []).filter(function (r) { return !r.scoreOnly; }); // v242: score-only rounds have no shots – not part of strokes gained
     var acc = {}; SPOKES.forEach(function (s) { acc[s.k] = { n: 0, sg: 0 }; });
     var holes = 0, strokes18 = [], sgTot = 0, putts = 0, gir = 0, girHoles = 0;
     list.forEach(function (r) {
       var S = SG.summarize(r, bl); if (!S.holesDone) return;
-      holes += S.holesDone; sgTot += S.sgTotal; putts += S.putts; gir += S.gir; girHoles += S.girHoles;
+      holes += nH(S); sgTot += S.sgTotal; /* v254: holes left out of stats don't dilute the per-18 numbers */ putts += S.putts; gir += S.gir; girHoles += S.girHoles;
       var s18 = SG.score18 ? SG.score18(S) : (S.holesDone === 18 ? S.strokes : null); if (s18 != null) strokes18.push(s18); // v219: a 9-hole round counts, doubled
       S.holes.forEach(function (h) {
-        if (!h.done) return;
+        if (!h.done || h.off) return;
         h.shots.forEach(function (s) { if (s.layup) return; for (var i = 0; i < SPOKES.length; i++) if (SPOKES[i].test(s)) { acc[SPOKES[i].k].n++; acc[SPOKES[i].k].sg += s.sg; break; } });
       });
     });
@@ -75,7 +85,7 @@
   function build(rounds, SG, opts) {
     opts = opts || {};
     var bl = SG.baseline(opts.baseline).id, blName = opts.baselineName || SG.baseline(bl).name, p = period(opts.period), W = windows(p, opts.now);
-    var cur = shape(rounds.filter(function (r) { return inWin(r, W.cur); }), SG, bl), isR = !!p.win, prev = null, know = cur;
+    var cur = shape(rounds.filter(function (r) { return inWin(r, W.cur) && (!p.ids || p.ids[r.id]); }), SG, bl), isR = !!p.win, prev = null, know = cur; // v288: p.ids = chosen rounds only
     // v185 (Scott): compare with "your usual" – the USUAL_N rounds before the time frame (at least USUAL_MIN) – a steady
     // baseline that doesn't overlap what it judges. The year keeps the year before; all time has nothing before it.
     if (p.id === '1y') { prev = shape(rounds.filter(function (r) { return inWin(r, W.prev); }), SG, bl); if (!prev.rounds) prev = null; }
@@ -166,6 +176,8 @@
         // v280: a drill from the library – its id, the level played (1–3) and the score
         if (typeof e.drill === 'string' && /^[a-z0-9]{2,20}$/.test(e.drill)) { o.drill = e.drill; var lv = Math.round(Number(e.lv)), sc = Number(e.score);
           if (lv >= 1 && lv <= 3) o.lv = lv; if (e.score != null && e.score !== '' && !isNaN(sc) && sc >= 0 && sc <= 100) o.score = Math.round(sc); }
+        // v281: part of a session (Start a session): its id and the item's place in it
+        if (typeof e.sess === 'string' && /^[a-z0-9]{2,20}$/.test(e.sess) && Number(e.si) >= 0 && Number(e.si) < 20) { o.sess = e.sess; o.si = Math.round(Number(e.si)); }
         if (e.kind === 'tour') { o.kind = 'tour'; o.min = Math.round(Number(e.min) * 10) / 10; if (e.round) o.round = String(e.round); } // v269: tournament-round credit (built, never saved)
         if (e.kind === 'lesson') { o.kind = 'lesson'; o.change = e.change === 'big' ? 'big' : 'tune'; if (e.what) o.what = String(e.what).slice(0, 30); if (e.coach) o.coach = String(e.coach).slice(0, 40); if (e.lesson) o.lesson = String(e.lesson).slice(0, 40); }
         return o; });
@@ -548,8 +560,8 @@
   function kindAvg(list, SG, bl) {
     if (!list.length) return null;
     var a = { score: 0, toPar: 0, sg: 0, cats: {} }; CMP_AREAS.forEach(function (c) { a.cats[c[0]] = 0; });
-    list.forEach(function (r) { var S = SG.summarize(r, bl), k = 18 / S.holesDone; a.score += S.strokes * k; a.toPar += S.toPar * k; a.sg += S.sgTotal * k;
-      CMP_AREAS.forEach(function (c) { a.cats[c[0]] += ((S.cats[c[0]] || {}).sg || 0) * k; }); });
+    list.forEach(function (r) { var S = SG.summarize(r, bl), k = 18 / S.holesDone, ks = nH(S) ? 18 / nH(S) : 0; a.score += S.strokes * k; a.toPar += S.toPar * k; a.sg += S.sgTotal * ks; /* v254 */
+      CMP_AREAS.forEach(function (c) { a.cats[c[0]] += ((S.cats[c[0]] || {}).sg || 0) * ks; }); });
     var n = list.length; a.score /= n; a.toPar /= n; a.sg /= n; CMP_AREAS.forEach(function (c) { a.cats[c[0]] /= n; }); a.n = n; return a;
   }
   function kindCompare(rounds, SG, opts) {
@@ -578,6 +590,6 @@
     STRONG: STRONG, FOCUS: FOCUS, FOCUS_HINT: FOCUS_HINT, validPractice: validPractice, mergePractice: mergePractice, tourPractice: tourPractice, TOUR_WIN: TOUR_WIN, tourHatchDefs: tourHatchDefs, practiceShape: practiceShape, practiceBuild: practiceBuild, practiceSVG: practiceSVG,
     practiceVsGame: practiceVsGame, drillFocus: drillFocus, hm: hm,
     SEASON_BENCH: SEASON_BENCH, seasonBuild: seasonBuild, seasonSVG: seasonSVG, playWeeksBuild: playWeeksBuild, playWeeksSVG: playWeeksSVG, playWeeksAxis: playWeeksAxis, ROUND_H: ROUND_H,     PLAY_KINDS: PLAY_KINDS, playOf: playOf, playTally: playTally, playingBuild: playingBuild, kindCompare: kindCompare, holesText: holesText, MIN_EACH: MIN_EACH, CMP_AREAS: CMP_AREAS,
-    SPOKES: SPOKES, PERIODS: PERIODS, MIN_ROUNDS: MIN_ROUNDS, period: period, roundPeriod: roundPeriod, ROUND_COUNTS: ROUND_COUNTS, USUAL_N: USUAL_N, USUAL_MIN: USUAL_MIN, windows: windows, shape: shape, build: build, radarSVG: radarSVG, radius: radius, fmt: fmt, RING: RING };
+    SPOKES: SPOKES, PERIODS: PERIODS, MIN_ROUNDS: MIN_ROUNDS, period: period, roundPeriod: roundPeriod, pickPeriod: pickPeriod, ROUND_COUNTS: ROUND_COUNTS, USUAL_N: USUAL_N, USUAL_MIN: USUAL_MIN, windows: windows, shape: shape, build: build, radarSVG: radarSVG, radius: radius, fmt: fmt, RING: RING };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MYGAME = API;
 })(this);
