@@ -1,4 +1,4 @@
-/* plan.js – v203 (Scott): the practice plan. Not a weekly schedule: a ranked "Practice next" list – the practice that's
+/* plan.js – v203 (Scott): the practice plan. v280: each item carries fam (the miss) and sub (short / long chips) for drills.js. Not a weekly schedule: a ranked "Practice next" list – the practice that's
  * most needed first, each item an area + one focus + minutes + a one-line reason. Do the top item whenever there's time.
  *
  * 1. NEED – strokes lost per round against your benchmark, per area, from rounds (recent ones count more, tournament
@@ -20,6 +20,7 @@
  */
 (function (root) {
   'use strict';
+  function nH(S) { return S.statHoles == null ? S.holesDone : S.statHoles; } // v254: holes that count in stats (older summaries: all)
   var DAY = 864e5;
   var CFG = {
     halfLifeDays: 45, tourW: 4 / 3, /* v234 (Scott): a practice (or untagged) round counts 0.75 of a tournament round */ testWeeks: 6, testW: 0.6, defaultWeekMin: 120, minWeekMin: 30, carry: 0.5, /* v216: share of last week's shortfall that carries over */
@@ -58,6 +59,7 @@
 
   // ---- 1. need: strokes per round vs the benchmark, per area ----
   function areaNeeds(rounds, SG, MYGAME, bl, now) {
+    rounds = (rounds || []).filter(function (r) { return !r.scoreOnly; }); // v242: score-only rounds have no shots
     var A = {}; MYGAME.SPOKES.forEach(function (sp) { A[sp.k] = { k: sp.k, name: sp.name, need: sp.need, sg: 0, n: 0, wr: 0, shots: [], last: { sg: 0, n: 0 } }; });
     var W = 0, nR = 0, first = Infinity, lastI = -1, lastT = -Infinity, lastH = 0;
     // v233: the latest round of 9+ holes – the recency check compares it with the longer window
@@ -65,8 +67,8 @@
     rounds.forEach(function (r, ri) {
       var S; try { S = SG.summarize(r, bl); } catch (e) { return; } if (!S || !S.holesDone) return;
       var t = Date.parse(r.date), age = Math.max(0, (now - t) / DAY), isTour = !!(MYGAME.playOf && MYGAME.playOf(r) === 'tournament'), w = Math.pow(0.5, age / CFG.halfLifeDays) * (isTour ? CFG.tourW : 1);
-      W += w * S.holesDone / 18; nR++; if (t < first) first = t;
-      S.holes.forEach(function (h) { (h.shots || []).forEach(function (s, i) { if (s.layup) return; var nx = h.shots[i + 1];
+      W += w * nH(S) / 18; nR++; if (t < first) first = t; /* v254: holes left out of stats don't count */
+      S.holes.forEach(function (h) { if (h.off) return; (h.shots || []).forEach(function (s, i) { if (s.layup) return; var nx = h.shots[i + 1];
         for (var j = 0; j < MYGAME.SPOKES.length; j++) if (MYGAME.SPOKES[j].test(s)) { var a = A[MYGAME.SPOKES[j].k]; a.sg += w * s.sg; a.n++; a.shots.push({ s: s, nx: nx, age: age, tour: isTour, w: w, rid: 'r' + ri, t: t });
           if (ri === lastI) { a.last.sg += s.sg; a.last.n++; } break; } }); });
     });
@@ -191,6 +193,8 @@
       .filter(function (t) { return t <= now && now - t < (CFG.fadeWeeks + 1) * 7 * DAY; }).sort(function (a, b) { return a - b; });
     ev.forEach(function (t) { leaksOf(lostAt(ctx, keys, t)).forEach(function (x, i) { if (x.leak) { since[i] = t; w[i] = x.lost; why[i] = 'rounds'; } }); });
     GROUPS.forEach(function (g, i) { if (since[i] != null) charge[i] = fade((now - since[i]) / DAY); });
+    // v305: before there are rounds, the setup baseline's biggest leak gets the spare (fading as rounds come in)
+    var BS = ctx.baseline; if (BS && BS.sg && BS.share > 0) { var fb = Math.min(1, BS.share / 0.8); leaksOf(A).forEach(function (x, i) { if (x.leak && charge[i] < fb) { charge[i] = fb; since[i] = now; why[i] = 'baseline'; w[i] = x.lost; } }); }
     // lesson homework: its group(s) get the boost from the lesson day, fading the same way
     cs.forEach(function (k) { var i = gOf(k), t = Date.parse(coach[k].date), c = fade((now - t) / DAY);
       if (c >= charge[i]) { charge[i] = c; since[i] = t; why[i] = 'coach'; } w[i] = Math.max(w[i], CFG.leakMin); });
@@ -217,6 +221,9 @@
     var tw = test ? CFG.testW * Math.max(0, 1 - tAge / (7 * CFG.testWeeks)) : 0;
     // 1. need
     needValues(A, keys, test, tw);
+    // v305 (Scott): the setup baseline (strokes by area from the handicap) – most of the need before any rounds, fading out by round 6
+    var BS = ctx.baseline; if (BS && BS.sg && BS.share > 0) keys.forEach(function (k) { var a = A[k]; if (BS.sg[k] == null) return;
+      a.value = (1 - BS.share) * (a.value || 0) + BS.share * BS.sg[k]; a.lost = Math.max(0, -a.value); a.fromBase = BS.share; });
     // 2. cause – rounds, then the test's notes; agreeing on the same fault = surer
     var F = roundFindings(A);
     if (test && tw > 0) (test.coach || []).forEach(function (n) { var k = TEST_NOTE[n.k]; if (!k) return; var f = fam(k, n.text), cur = F[k];

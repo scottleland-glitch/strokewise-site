@@ -2254,6 +2254,8 @@
 .appui .mgkb.ready em, .appui .mgkb.strong em { color: #1f7a44; }
 .appui .mgkb small { font-size: 11px; color: var(--frost-ink-soft); } .appui .mgkb.strong small { color: #1f7a44; font-weight: 600; }
 .appui .mgknote { display: block; margin-top: 8px; font-size: 11.5px; color: var(--frost-ink-soft); }
+.appui .mglegend .lst { border: 1.5px dashed #c8962e; background: rgba(200,150,46,.15); } /* v307 starting point */
+.appui .trbase0 { fill: #fff; stroke: #0b5d1e; stroke-width: 2; } .appui .trbase0.on { fill: #299e45; } /* v305 baseline diamond */ .appui .trkey.base { display: inline-block; width: 9px; height: 9px; background: #fff; border: 2px solid #0b5d1e; border-radius: 0; transform: rotate(45deg); margin: 0 6px 0 2px; vertical-align: 0; }
 .appui .mglegend .ll { background: #fff; border: 2.5px solid #c8962e; width: 8px; height: 8px; } /* v146 learning point */
 
 /* v147: par curves on Round stats */
