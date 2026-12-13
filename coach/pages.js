@@ -378,6 +378,32 @@
     }
     function dspAct(uid, act, v, el) { var ui = dspUI(uid); if (ui) ui.act(act, v, el); }
 
+    // ---------- v312 Putting: the app's v325 Putting page (putting.js, copied unchanged), read-only, no phone top bar ----------
+    var PUV = { screen: 'putting' }, PUAUI = null, puaUid = null;
+    function puaUI(uid) {
+      if (!window.PUTT || !PUTT.ui) return null;
+      if (!PUAUI || puaUid !== uid) { puaUid = uid; PUV = { screen: 'putting' };
+        var A = function () { return ST.athletes[puaUid] || {}; }, name = function () { return A().name || 'Athlete'; };
+        PUAUI = PUTT.ui({ SG: SG, view: PUV, esc: E, tempoOn: function () { return false; }, // tempo is a beta on the athlete's phone – not shown to coaches yet
+          players: function () { return [name()]; }, who: function () { return name(); }, same: function () { return true; },
+          bench: function () { return benchId(puaUid, ctx(puaUid).P); },
+          rounds: function () { return (A().rounds || []).filter(function (r) { return r && Array.isArray(r.holes) && r.holes.length && SG.summarize(r).holesDone === r.holes.length; }); },
+          render: function () { if (window.APPVIEWS && APPVIEWS.hooks.render) APPVIEWS.hooks.render(); },
+          period: function (who) { return withAV(puaUid, function () { return AV.putt(who); }); }, // My Game's time frame, shared with the My Game tab
+          ladder: function () { // the newest short game test with all three speed ladders (flat / uphill / downhill), for the cause checks
+            var bl = benchId(puaUid, ctx(puaUid).P), L = (A().tests || []).slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+            for (var i = 0; i < L.length; i++) { var sp = null; try { sp = T.score(L[i], SG, bl).skills.speed; } catch (e) {}
+              var o = {}; ((sp && sp.bySlope) || []).forEach(function (x) { o[x.k] = x.n; }); if (o.flat != null && o.up != null && o.down != null) { o.date = L[i].date; return o; } }
+            return null; } }); }
+      return PUAUI;
+    }
+    function puttingPage(uid) {
+      var ui = puaUI(uid); if (!ui) return empty('Putting isn’t available.');
+      var body; try { body = ui.html(); } catch (e) { if (window.console) console.error(e); return empty('Couldn’t build the putting analysis.'); }
+      return pageHead('Putting', 'Where putting strokes go: short or long, lag putts, breaking putts, uphill and downhill speed, and the likely causes. Uses the My Game time frame. Same screen as the app.', benchSelect(uid, ctx(uid).P)) + '<div class="apphost">' + panel(body, 'full putt') + '</div>';
+    }
+    function puaAct(uid, act, v, el) { var ui = puaUI(uid); if (ui) ui.act(act, v, el); }
+
     // ---------- routing ----------
     var lastKey = '';
     function render(uid, parts, query) {
@@ -391,6 +417,7 @@
       if (p === 'mygame') return { tab: 'mygame', html: mygamePage(uid) };
       if (p === 'trends') return { tab: 'trends', html: trendsPage(uid) };
       if (p === 'dispersion') return { tab: 'dispersion', html: dispersionPage(uid) };
+      if (p === 'putting') return { tab: 'putting', html: puttingPage(uid) }; // v312
       if (p === 'compare') return { tab: 'rounds', html: comparePage(uid) };
       if (p === 'skill') return { tab: 'overview', html: skillPage(uid, a) };
       if (p === 'practice') return { tab: 'practice', html: parts[1] ? practiceDetail(uid, a) : practicePage(uid, query) };
@@ -414,8 +441,8 @@
       [].forEach.call(root2.querySelectorAll('.appui [data-act]'), function (el) { if (!ALLOWED[el.getAttribute('data-act')]) el.setAttribute('data-na', '1'); });
     }
     var NAV = { goHole: 1, setbl: 1 }, ALLOWED = {};
-    ('info mgperiod mgpick mgpickev mgpickopen mgpickdone mgknow trzoom trwk strange stpick stpickev stpickclr stround stcmp stcat stappb stpmb stcur stpt blminest blminehist tkknow stx map mapscope mapclose pinseg proxb proxlie clubsel heat pmg puttn cmpn cmpkind cmpgrp cmpside bzscope replay rpgreen rpgreenback rpghole rpclose wkoff wkspan wkfull wkclose prfull prclose plweek plbench sgtoggle prplan sgtrow sgttrend sgthub setbl goHole wkday wkdayclose prday prmoredays dspyd dsppin dspplay dspall dspmode dspfac dsptip dspclub dspryd dspsrc dsprplay dspaim dsprpin dsprgrp dspraim dsprev dsprpick dsprrd dsprall trinfo trfs trfsrot').split(' ').forEach(function (k) { ALLOWED[k] = 1; });
+    ('info mgperiod mgpick mgpickev mgpickopen mgpickdone mgknow trzoom trwk strange stpick stpickev stpickclr stround stcmp stcat stappb stpmb stcur stpt blminest blminehist tkknow stx map mapscope mapclose pinseg proxb proxlie clubsel heat pmg puttn cmpn cmpkind cmpgrp cmpside bzscope replay rpgreen rpgreenback rpghole rpclose wkoff wkspan wkfull wkclose prfull prclose plweek plbench sgtoggle prplan sgtrow sgttrend sgthub setbl goHole wkday wkdayclose prday prmoredays dspyd dsppin dspplay dspall dspmode dspfac dsptip dspclub dspryd dspsrc dsprplay dspaim dsprpin dsprgrp dspraim dsprev dsprpick dsprrd dsprall trinfo trfs trfsrot puatip puawho puatour puaband').split(' ').forEach(function (k) { ALLOWED[k] = 1; });
     function renderWeb(uid, parts, query) { var r = render(uid, parts, query); if (r && r.html) r.html = webText(r.html); return r; }
-    return { fromDsp: function () { return !!rpKey && rpKey === lastKey; }, render: renderWeb, overlay: overlay, after: after, openDay: openDay, dspAct: dspAct, RS: RS, PS: PS, SHOTS: SHOTS, withAV: withAV, ALLOWED: ALLOWED, H: H };
+    return { fromDsp: function () { return !!rpKey && rpKey === lastKey; }, render: renderWeb, overlay: overlay, after: after, openDay: openDay, dspAct: dspAct, puaAct: puaAct, RS: RS, PS: PS, SHOTS: SHOTS, withAV: withAV, ALLOWED: ALLOWED, H: H };
   };
 })(window);

@@ -448,3 +448,6 @@ table.rt.t5 { table-layout: fixed; width: 100%; } .rt.t5 th:nth-child(1) { width
 .appui .mygamepage .mgpicksum { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px 0; font-size: 14px; font-weight: 600; color: #17301f; }
 .appui .mygamepage .mgpicksum .txt { width: auto; min-height: 30px; padding: 0 12px; margin: 0; font-size: 14px; }
 .appui .mygamepage .mgpickfoot .primary { font-size: 15px !important; min-height: 36px !important; height: 36px; padding: 0 20px !important; line-height: 34px; } .appui .mygamepage .mgpickfoot span, .appui .mygamepage .mgpicksum { font-size: 14px !important; }
+/* v312 Putting tab: the app's Putting page without its phone top bar (‹ My Game / Home); the page head above names it */
+.appui.putt .puapage > .topbar { display: none; }
+.appui.putt .puapage { min-height: 0; }
