@@ -135,7 +135,7 @@
     // chipping: leaving it short or running it past (v233: holed or finished inside 3 ft = a good chip, not counted)
     detect(ent(recent('chip'), function (x) { return good(x.s) ? null : has(x.s.dir, 'short') ? 0 : has(x.s.dir, 'long') ? 1 : null; }),
       { k: 'chip', noun: 'chips', rnoun: 'chips', words: ['short', 'long'], min: 5, focus: function (s) { return 'Chips finishing ' + SL[s]; },
-        why: function (s, x, n) { return x + ' of ' + n + ' chips finished ' + (s ? 'past' : 'short of') + ' the hole'; }, fam: function (s) { return 'chip:' + SL[s]; } });
+        why: function (s, x, n) { return x + ' of ' + n + ' chips finished ' + (s ? 'long of' : 'short of') + ' the hole'; }, fam: function (s) { return 'chip:' + SL[s]; } });
     // bunker: still in the sand
     var B = recent('bunker'), stay = B.filter(function (x) { return (x.s.end || {}).lie === 'bunker'; }).length;
     if (B.length >= 4 && stay >= 2 && stay / B.length >= 0.25) push('bunker', 'Getting out first time', stay + ' of ' + B.length + ' bunker shots stayed in the sand', 0.6 + stay / B.length * 0.4, B.length + 4, 'bunker:in the sand', { source: srcText('bunker shots', ent(B, function () { return null; })) });

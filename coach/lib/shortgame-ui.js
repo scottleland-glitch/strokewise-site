@@ -169,7 +169,7 @@
           h += '<div class="sgtbtns"><button class="primary" data-act="sgtmade" id="sgtmade">Made it</button></div><p class="sgthint">Missed? Tap where it went wrong.</p><div class="sgtbtns ' + (straight ? 'g2' : 'g2') + '">' +
             (straight ? ['short', 'long', 'left', 'right'] : ['high', 'low', 'short', 'long']).map(function (m) { return '<button class="frostbtn" data-act="sgtmiss" data-v="' + m + '">' + (m === 'high' ? 'High side' : m === 'low' ? 'Low side' : m === 'long' ? 'Long' : m.charAt(0).toUpperCase() + m.slice(1)) + '</button>'; }).join('') + '</div>' +
             // v168 (Scott): an 18-inch rule separates speed misses from direction misses – it matters for reading the results
-            '<details class="sgtwhy" id="sgtlongwhy"><summary>Long, or a ' + (straight ? 'left / right' : 'high / low') + ' miss?</summary><p><b>Long</b> only if it finished more than 18 inches past the hole (about a putter grip). That is a speed miss: even on the right line it would likely have lipped out or rolled over the hole.</p>' +
+            '<details class="sgtwhy" id="sgtlongwhy"><summary>Long, or a ' + (straight ? 'left / right' : 'high / low') + ' miss?</summary><p><b>Long</b> only if it finished more than 18 inches long (about a putter grip). That is a speed miss: even on the right line it would likely have lipped out or rolled over the hole.</p>' +
             '<p>Within 18 inches the speed was fine and the line was off – tap the side it missed (' + (straight ? 'Left or Right' : 'High side or Low side') + '). Keeping these apart is what shows whether a putting leak is speed or aim.</p></details>'; }
         else if (st.kind === 'ladder' || st.kind === 'updown') { var n = s.lad != null ? s.lad : cur ? cur.n : 0, ud = st.kind === 'updown';
           h += '<div class="sgtstep"><button class="frostbtn" data-act="sgtlad" data-v="-1" aria-label="One fewer">−</button><b id="sgtladn">' + n + '</b>' + (ud ? '<small class="sgtof">of ' + T.UD_BALLS + '</small>' : '') + '<button class="frostbtn" data-act="sgtlad" data-v="1" aria-label="One more">+</button></div>' +
@@ -396,7 +396,7 @@
     // Lag putts: one spot (3 balls) at a time – Inside 3 ft (holed counts), and outside 3 split short / long at 3–6 and past 6.
     // Chips: the whole station (5 balls) – inside the inner circle, between the circles, outside (flop: didn't reach the green).
     // When every ball is counted it saves and moves on by itself; − takes one back.
-    var TALLY_LAG = [['in', 'Inside 3 ft', 'holed counts'], ['midshort', '3–6 ft short', ''], ['midlong', '3–6 ft long', ''], ['outshort', 'Past 6 ft short', ''], ['outlong', 'Past 6 ft long', '']];
+    var TALLY_LAG = [['in', 'Inside 3 ft', 'holed counts'], ['midshort', '3–6 ft short', ''], ['midlong', '3–6 ft long', ''], ['outshort', 'More than 6 ft short', ''], ['outlong', 'More than 6 ft long', '']];
     function tallyKeys(st) { if (st.kind === 'lag') return TALLY_LAG; var r = T.ZONES[st.id];
       return [['in', 'Inside ' + r[0] + ' ft', 'holed counts'], ['mid', r[0] + '–' + r[1] + ' ft', ''], ['out', 'Outside ' + r[1] + ' ft', '']].concat(st.id === 'flop' ? [['short', 'Didn’t reach the green', '']] : []); }
     function tallyEntry(k) { return k === 'in' ? { zone: 'in' } : k === 'mid' ? { zone: 'mid' } : k === 'out' ? { zone: 'out' } : k === 'short' ? { res: 'short' }

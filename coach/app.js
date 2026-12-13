@@ -270,7 +270,7 @@
     h += '<div class="sec"><div class="card"><h3>Rounds</h3><p class="sub">Every finished round, newest first.</p>' + roundsHTML(D) + '</div></div>';
     h += '<div class="sec"><div class="card"><h3>Trends over time</h3><p class="sub">All finished rounds.</p>' + trendsHTML(D) + '</div></div>';
     h += '<div class="grid2 even"><div class="card"><h3>Short game tests</h3><p class="sub">A fixed check of putting, chipping, bunker play and wedges.</p>' + testsHTML(D, A) + '</div>' +
-      '<div class="card"><h3>Strokes lost vs practice time</h3><p class="sub">' + periodName(ST.period) + '. Where the strokes go next to where the time goes.</p>' + practiceHTML(D, A) + '</div></div>';
+      '<div class="card"><h3>Strokes lost vs practice time</h3><p class="sub">' + periodName(ST.period) + '. Where strokes are lost next to where the time goes.</p>' + practiceHTML(D, A) + '</div></div>';
     $app.innerHTML = h + '</div>' + footer();
   }
 
