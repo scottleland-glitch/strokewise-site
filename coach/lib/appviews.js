@@ -3037,5 +3037,14 @@
     },
     // a view-only preference held in this page's memory (never saved, never sent): e.g. Playing and practice "Compare with …"
     pref: function (k, v) { if (v === undefined) return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; mem[k] = String(v); },
-    sgt: SGTUI, setRound: function (id) { view.roundId = id; } };
+    sgt: SGTUI, setRound: function (id) { view.roundId = id; },
+    // v312 (hand port of app v325 mgPeriodHTML / mgPer / mgRoundsIn): the Putting page shares My Game's time frame – its buttons, its name and the rounds in it
+    putt: function (who) { var list = finishedRoundsOf(who), pid = view.mgPeriod || '3m', P = /^r\d$/.test(pid) ? MYGAME.roundPeriod(+pid.slice(1), list) : MYGAME.period(pid);
+      if (pid === 'pick') P = MYGAME.pickPeriod(mgPickOf(list), list, mgPickName(list));
+      var W = MYGAME.windows(P), html = '<div class="stseg mgseg" id="mgperiod" role="group" aria-label="Time frame">' + MYGAME.PERIODS.map(function (x) {
+        var on = x.id === P.id; return '<button class="' + (on ? 'sel' : '') + '" data-act="mgperiod" data-v="' + x.id + '" aria-pressed="' + on + '">' + x.name.replace('Last ', '') + '</button>'; }).join('') + '</div>' +
+        '<div class="stseg mgseg mgrseg" id="mgrounds" role="group" aria-label="Last rounds"><span>Last rounds</span>' + MYGAME.ROUND_COUNTS.map(function (n) { var on = P.id === 'r' + n;
+          return '<button class="' + (on ? 'sel' : '') + '" data-act="mgperiod" data-v="r' + n + '" aria-pressed="' + on + '">' + n + '</button>'; }).join('') +
+        '<button class="mgchoose' + (P.id === 'pick' ? ' sel' : '') + '" data-act="mgperiod" data-v="pick" id="mgchoose" aria-pressed="' + (P.id === 'pick') + '">Choose</button></div>' + (P.id === 'pick' ? mgPickHTML(who, P) : '');
+      return { html: html, name: P.name, rounds: list.filter(function (r) { var t = Date.parse(r.date); return !isNaN(t) && t >= W.cur[0] && t < W.cur[1] && (!P.ids || P.ids[r.id]); }) }; } };
 })(typeof self !== 'undefined' ? self : this);
