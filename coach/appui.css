@@ -3500,3 +3500,6 @@
 .appui .puapage .puaper .mgseg, .appui .puapage .puaper .stseg { margin-bottom: 6px; }
 .appui .puapage .puatour { margin: 0 0 10px; }
 .appui .puapage .mgpickfoot .primary { font-size: 15px !important; min-height: 38px; padding: 0 20px; font-weight: 600; }
+/* v313: app v331 – the putt count under each speed range (scoped by hand) */
+.appui .puapage .puaband button { line-height: 1.15; padding-top: 5px; padding-bottom: 5px; }
+.appui .puapage .puaband button small { display: block; font-size: 11px; font-weight: 500; opacity: .7; margin-top: 1px; }
