@@ -3503,3 +3503,9 @@
 /* v313: app v331 – the putt count under each speed range (scoped by hand) */
 .appui .puapage .puaband button { line-height: 1.15; padding-top: 5px; padding-bottom: 5px; }
 .appui .puapage .puaband button small { display: block; font-size: 11px; font-weight: 500; opacity: .7; margin-top: 1px; }
+/* v313: app v331 – holed vs missed beside the hole on Speed by slope (scoped by hand) */
+.appui .puapage .puadot.made { fill: #146c3a; fill-opacity: .95; }
+.appui .puapage .puadot.side { fill: #fff; fill-opacity: 1; stroke: #1f9d55; stroke-width: 1.6; }
+.appui .puapage .puakey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 4px; font-size: 11.5px; color: #5b6874; }
+.appui .puapage .puakey span { white-space: nowrap; } .appui .puapage .puakey i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.appui .puapage .puakey i.made { background: #146c3a; } .appui .puapage .puakey i.side { background: #fff; border: 1.6px solid #1f9d55; box-sizing: border-box; } .appui .puapage .puakey i.inz { background: #1f9d55; opacity: .7; }
