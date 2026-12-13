@@ -3510,3 +3510,4 @@
 .appui .puapage .puakey span { white-space: nowrap; } .appui .puapage .puakey i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 .appui .puapage .puakey i.made { background: #146c3a; } .appui .puapage .puakey i.side { background: #fff; border: 1.6px solid #1f9d55; box-sizing: border-box; } .appui .puapage .puakey i.inz { background: #1f9d55; opacity: .7; }
 .appui .puapage .puarc { font-size: 10px; font-weight: 500; fill: #7a8794; } /* v313: app v331 n= beside each slope (scoped by hand) */
+.appui .puapage .puatiles small { white-space: normal; line-height: 1.2; } /* v314: app v332 – tile labels wrap (scoped by hand) */
