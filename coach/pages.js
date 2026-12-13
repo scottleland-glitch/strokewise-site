@@ -400,7 +400,7 @@
     function puttingPage(uid) {
       var ui = puaUI(uid); if (!ui) return empty('Putting isn’t available.');
       var body; try { body = ui.html(); } catch (e) { if (window.console) console.error(e); return empty('Couldn’t build the putting analysis.'); }
-      return pageHead('Putting', 'Where putting strokes go: short or long, lag putts, breaking putts, uphill and downhill speed, and the likely causes. Uses the My Game time frame. Same screen as the app.', benchSelect(uid, ctx(uid).P)) + '<div class="apphost">' + panel(body, 'full putt') + '</div>';
+      return pageHead('Putting', 'Where putting strokes are lost: short or long, lag putts, breaking putts, uphill and downhill speed, and the likely causes. Uses the My Game time frame. Same screen as the app.', benchSelect(uid, ctx(uid).P)) + '<div class="apphost">' + panel(body, 'full putt') + '</div>';
     }
     function puaAct(uid, act, v, el) { var ui = puaUI(uid); if (ui) ui.act(act, v, el); }
 
