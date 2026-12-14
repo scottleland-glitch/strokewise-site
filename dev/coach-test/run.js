@@ -58,7 +58,7 @@ const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond
   ok('red ! badge on athletes who need attention', (await p.$$('.acard .bang')).length >= 2);
   ok('every tag on the list is a link', await p.$$eval('.acard .tagp', (t) => t.every((x) => x.tagName === 'A' || x.querySelector('a'))));
   await p.screenshot({ path: OUT + '/02-athlete-list-1440x900.png' }); await p.screenshot({ path: OUT + '/02b-athlete-list-full.png', fullPage: true });
-  const txt = await p.textContent('#app'); ok('no "slipped" / "Pin High" wording on list', !/slip|pin high|jumps out|practise/i.test(txt));
+  const txt = await p.textContent('#app'); ok('no "slipped" / "Pin High" wording on list', !/slip|pin high|jumps out|practice/i.test(txt));
   // search + sort
   await p.fill('#q', 'maya'); ok('search filters', (await p.$$('.acard')).length === 1); await p.fill('#q', '');
   await p.selectOption('#sort', 'name'); const byName = await p.$$eval('.acard .nm', (r) => r.map((x) => x.textContent)); ok('sort by name', byName.join() === byName.slice().sort((a, b) => a.localeCompare(b)).join());
@@ -221,9 +221,9 @@ const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond
   const ROUTES = ['', '/rounds', '/round/r1_29', '/round/r1_29/hole/5', '/stats', '/mygame', '/trends', '/practice', '/practice/p1_lesson', '/plan', '/tests', '/test/t1_2', '/tests/trend', '/skill/putt', '/skill/drive', '/compare'];
   let bad = [], pageText = {};
   for (const r of ROUTES) { await p.goto(BASE + '#/a/' + encodeURIComponent(J.uid) + r); await p.waitForTimeout(450); const t = await p.evaluate(() => document.getElementById('app').innerText); pageText[r] = t;
-    if (/slip|pin high|jumps out|practise|undefined|NaN\b|\[object/i.test(t)) bad.push(r + ': ' + (t.match(/.{0,30}(slip|pin high|jumps out|practise|undefined|NaN\b|\[object).{0,30}/i) || [''])[0]);
+    if (/slip|pin high|jumps out|practice|undefined|NaN\b|\[object/i.test(t)) bad.push(r + ': ' + (t.match(/.{0,30}(slip|pin high|jumps out|practice|undefined|NaN\b|\[object).{0,30}/i) || [''])[0]);
     if (await p.$('#app .appui [data-act=prlog]:visible, #app .appui [data-act=sgtresume]:visible, #app .appui [data-act=sgtdel]:visible, #app .appui [data-act=planlog]:visible')) bad.push(r + ': edit control visible'); }
-  ok('no "slip"/"Pin High"/"practise"/undefined/NaN on any athlete page, no edit controls', bad.length === 0, bad.join(' | '));
+  ok('no "slip"/"Pin High"/"practice"/undefined/NaN on any athlete page, no edit controls', bad.length === 0, bad.join(' | '));
   await p.goto(BASE + '#/a/' + encodeURIComponent(J.uid) + '/round/r1_29'); await p.reload(); await p.waitForSelector('.scard'); ok('deep link survives reload (round page)', /round\/r1_29/.test(await hashOf()));
   const SGl = require(path.join(ROOT, 'coach/lib/sg.js')); const jr = J.rounds.find((r) => r.id === 'r1_29'), nodeSG = SGl.summarize(jr, J.spec.bench).sgTotal;
   const shown = parseFloat((await p.textContent('.tilesm .tile:nth-child(2) .v')).replace('−', '-')); ok('round SG on the page equals the app’s maths', Math.abs(shown - nodeSG) < 0.06, shown + ' vs ' + nodeSG.toFixed(3));
