@@ -3496,6 +3496,10 @@
 .appui .puapage .puadot.inz { fill: #1f9d55; } .appui .puapage .puarn.bad { fill: #c2452f; }
 .appui .puapage .puain { margin-top: 4px; }
 .appui .puapage .puain .bad { color: #c2452f; font-weight: 600; }
+/* v342 (Scott): speed summary – one line per count, misses split short / hole high / long with their 3-putts */
+.appui .puapage .puasum { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; row-gap: 5px; column-gap: 6px; margin: 8px 0 4px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,.08); font-size: 13.5px; color: #2c3a45; align-items: baseline; }
+.appui .puapage .puasum .r { text-align: right; } .appui .puapage .puasum .b { font-weight: 600; } .appui .puapage .puasum .sub { padding-left: 16px; color: #5b6874; }
+.appui .puapage .puasum .mut { color: #7a8794; font-size: 12px; } .appui .puapage .puasum .bad { color: #c2452f; }
 .appui .puapage .puaper { margin: 0 0 6px; }
 .appui .puapage .puaper .mgseg, .appui .puapage .puaper .stseg { margin-bottom: 6px; }
 .appui .puapage .puatour { margin: 0 0 10px; }
@@ -3517,3 +3521,4 @@
 .appui .puapage .puasec { border-top: 1px solid rgba(0, 0, 0, .12); margin-top: 12px; padding-top: 4px; }
 .appui .puapage .puarowl { margin: 6px 0 4px; font-size: 14px; } .appui .puapage .puarowl span { display: inline-block; min-width: 42px; color: #5b6874; font-weight: 600; }
 .appui .puapage .puarowl small { color: #5b6874; font-size: 12px; }
+.appui .puapage .puaband button { white-space: nowrap; padding-left: 2px; padding-right: 2px; font-size: 13px; } /* v342: five distance chips fit on one line */
