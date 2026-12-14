@@ -1237,7 +1237,7 @@
       '<details class="prhow" id="prhow"' + (full ? ' open' : '') + '><summary>How these work</summary><p>This week is real minutes, Monday to today. The 30-day and 3-month pages are your average a week. The grey shape is the period before, so you can see what changed.</p>' +
       '<p>Before you entered your typical week, it fills in the 30-day and 3-month pages (less anything you’d already logged), so a new start doesn’t look empty. This week is your real logs only.</p>' +
       '<p>On a tournament day your practice fills at your own average from the two weeks before, skill by skill, so a tournament week doesn’t read as a drop. Here it shows striped; the other charts just carry on at that pace with a dot for each tournament day. Strokes lost vs practice time uses only your own practice.</p>' +
-      '<p>The dashed ring is what ' + esc(bw) + ' practise in a week, about ' + LT.level.bench.h + ' h, split 40% full swing and 60% short game and putting. The average club golfer practises about ' + LT.clubH + ' h a week.</p></details>';
+      '<p>The dashed ring is what ' + esc(bw) + ' practice in a week, about ' + LT.level.bench.h + ' h, split 40% full swing and 60% short game and putting. The average club golfer practices about ' + LT.clubH + ' h a week.</p></details>';
     o += '</div>';
     if (part === 'spider') return o; if (part === 'rest') o = '';
     var V = MYGAME.practiceVsGame(D.cur, PB.cur);
