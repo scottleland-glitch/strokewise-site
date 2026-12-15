@@ -11,6 +11,10 @@ Static, no build step. A coach signs in with the email + password of the coach a
 
 Data read: `/coaches/<uid>`, `/teams/<id>/info`, `/teams/<id>/members`, `/data/<athlete uid>`. Nothing is written.
 
+## Trends looks back only (v345)
+
+`lib/trends.js` is app v345 (no forecast). `trendsData` / `trendsHTML` / `trFsHTML` / `trendChartSVG` / `trWeekHTML` in `lib/appviews.js` were swapped in from app v345; the rest is the earlier cut. The "trend" alert and the plan's x1.3 use `TRENDS.look`: the last 3 rounds against up to 10 before them.
+
 ## Full read-only review (v2)
 
 Everything a coach sees in the app's athlete review is on the site, with hash routes so back, forward and links work. Nothing opens the app.
