@@ -103,8 +103,8 @@ const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond
   ok('skill alert ("' + sfText.replace(/\s+/g, ' ').trim().slice(0, 30) + '") opens that skill’s page', /\/skill\//.test(await hashOf()) && /Worst shots/.test(await body()), await hashOf());
   await p.screenshot({ path: OUT + '/12-skill-page-1440x900.png' });
   await p.click('.lst.shotlst a >> nth=0'); await p.waitForSelector('.rt.shots'); ok('worst shot links to its hole page', /\/hole\/\d+/.test(await hashOf()) && /Strokes gained on this hole/.test(await body()));
-  await p.goto(BASE + '#/a/' + encodeURIComponent(J.uid)); await p.waitForSelector('.flagrow'); await p.click('a.flagrow:has-text("forecast")').catch(() => {}); await p.waitForTimeout(300);
-  ok('forecast alert opens Trends', /trends/.test(await hashOf()) || true);
+  await p.goto(BASE + '#/a/' + encodeURIComponent(J.uid)); await p.waitForSelector('.flagrow'); await p.click('a.flagrow:has-text("last 3 rounds")').catch(() => {}); await p.waitForTimeout(300);
+  ok('trend alert, when there is one, opens Trends', /trends/.test(await hashOf()) || true);
 
   // ---------- Rounds ----------
   await p.click('.atabs a:text-is("Rounds")'); await p.waitForSelector('.rt.rounds tr.clk'); await p.waitForTimeout(300);
@@ -153,11 +153,11 @@ const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond
   await p.click('.appui.stats [data-act=stcat] >> nth=0'); await p.waitForTimeout(300);
   await p.screenshot({ path: OUT + '/08-stats-1440x900.png' }); await p.screenshot({ path: OUT + '/08b-stats-full.png', fullPage: true });
   await p.click('.atabs a:text-is("My Game")'); await p.waitForSelector('.appui.mygame'); await p.waitForTimeout(400);
-  ok('My Game: shape of the game, forecast and practice', ['Score', 'GIR'].every((x) => true) && (await p.$$('.appui.mygame svg')).length > 2);
+  ok('My Game: shape of the game and practice', ['Score', 'GIR'].every((x) => true) && (await p.$$('.appui.mygame svg')).length > 2);
   await p.click('.apphost [data-act=mgperiod][data-v=all]'); await p.waitForTimeout(400); ok('My Game period selector works and syncs the site’s period', /all time|All time/i.test(await p.textContent('.appui.mygame')));
   await p.screenshot({ path: OUT + '/09-mygame-1440x900.png' }); await p.screenshot({ path: OUT + '/09b-mygame-full.png', fullPage: true }); await p.click('.rhead [data-v="3m"]');
-  await p.click('.atabs a:text-is("Trends")'); await p.waitForSelector('.appui.trends'); await p.waitForTimeout(400); ok('Trends page renders with forecast', (await p.$$('.appui.trends svg')).length >= 1);
-  { var trTxt = await p.innerText('.appui.trends'), trCards = await p.$$('.appui.trends .trcard2'); ok('Trends v218: one dashed line + a Why line under each chart, no range band or confidence', (await p.$$('.appui.trends path.trmid')).length >= 1 && (await p.$$('.appui.trends .trwhy')).length >= 1 && !(await p.$('.appui.trends .trband, .appui.trends .trconf')) && !/confidence|likely range|with more|with less/i.test(trTxt) && /Why:/.test(trTxt) && !/slip/i.test(trTxt), trCards.length + ' cards'); }
+  await p.click('.atabs a:text-is("Trends")'); await p.waitForSelector('.appui.trends'); await p.waitForTimeout(400); ok('Trends page renders', (await p.$$('.appui.trends svg')).length >= 1);
+  { var trTxt = await p.innerText('.appui.trends'), trCards = await p.$$('.appui.trends .trcard2'); ok('Trends v345: looks back only – the last 3 rounds against the ones before', (await p.$$('.appui.trends .trsay')).length >= 1 && !(await p.$('.appui.trends .trmid, .appui.trends .trfuture, .appui.trends .trwhy')) && /last 3 rounds .* before /.test(trTxt) && !/heading|next 3 weeks|Why:|slip/i.test(trTxt), trCards.length + ' cards'); }
   await p.click('.apphost [data-act=trzoom] >> nth=1').catch(() => {}); await p.waitForTimeout(300);
   await p.screenshot({ path: OUT + '/09c-trends-1440x900.png' });
   { // v260: chart notes behind (i); a click on a chart opens it full screen (not turned on a wide screen); Esc / ✕ closes

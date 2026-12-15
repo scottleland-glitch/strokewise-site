@@ -1018,77 +1018,65 @@
   }
   function trendsData(who) {
     var all = rounds.filter(function (r) { return samePlayer(r.player || playerName(), who); }), bl = myBench(who);
-    // a test's strokes per shot × how many of those shots you face in a round (from your recent rounds)
-    var sh = MYGAME.build(all, SG, { period: '3m', baseline: bl }).cur, per = function (ks) { var n = 0; sh.spokes.forEach(function (x) { if (ks.indexOf(x.k) >= 0) n += x.n; }); return sh.rounds ? n / sh.rounds : 0; };
-    var mult = { putting: ['putt', per(['lag', 'short'])], chipping: ['chip', per(['chip'])], bunker: ['bunker', per(['bunker'])], wedge: ['wedges', per(['wedges'])] };
-    var tests = (SGTUI.trendTests ? SGTUI.trendTests(who) : []).map(function (t) { var a = {}; Object.keys(t.perShot).forEach(function (c) { var m = mult[c]; if (m && t.perShot[c] != null && m[1]) a[m[0]] = t.perShot[c] * m[1]; }); return { date: t.date, area: a }; });
     var pr = practiceOn(who); // v209: practice off → Trends from rounds alone
-    return TRENDS.build(all, pr ? practiceOf(who) : [], SG, MYGAME, { bl: bl, weeks: 26, tests: tests, roundsOnly: !pr });
+    return TRENDS.build(all, pr ? practiceOf(who) : [], SG, MYGAME, { bl: bl, weeks: 26, roundsOnly: !pr });
   }
   function trWeekHTML(TD, A, total) {
     var T = view.trTap; if (!T || T.k !== A.k) return ''; var p = (A.pts || []).filter(function (q) { return q.id === T.id; })[0]; if (!p) return '';
     var sgf = function (v) { return Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1); };
     var val = total ? String(Math.round(p.v * 10) / 10) + (p.holes < 18 ? ' (' + p.holes + ' holes, as 18)' : '') : sgf(p.v) + (p.holes < 18 ? ' (' + p.holes + ' holes, per 18)' : '');
+    if (p.base) { var bd = new Date(p.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); // v305
+      return '<div class="trwk" id="trwk"><div class="trwkh"><b>' + esc('Your baseline · ' + bd) + '</b><button class="txt" data-act="trwk" data-v="" aria-label="Close">✕</button></div><ul>' +
+        '<li><span>' + (total ? 'Expected score from your handicap' : 'Estimated from your handicap') + '</span><b>' + esc(total ? String(Math.round(p.v * 10) / 10) : sgf(p.v)) + '</b></li><li><span>Counts as</span><b>3 rounds, less with each round you play – gone after 6</b></li></ul></div>'; }
     var head = new Date(p.t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + (p.course || 'Round');
     return '<div class="trwk" id="trwk"><div class="trwkh"><b>' + esc(head) + '</b><button class="txt" data-act="trwk" data-v="" aria-label="Close">✕</button></div><ul>' +
-      '<li><span>' + (p.tour ? 'Tournament' : 'Round') + '</span><b>' + esc(val) + '</b></li><li><span>Average of the last 3 rounds then</span><b>' + esc(total ? String(Math.round(p.avg * 10) / 10) : sgf(p.avg)) + '</b></li></ul></div>';
+      '<li><span>' + (p.tour ? 'Tournament' : 'Round') + '</span><b>' + esc(val) + '</b></li><li><span>Average of the last 3 rounds then' + (p.bw > 0 ? ', with your baseline' : '') + '</span><b>' + esc(total ? String(Math.round(p.avg * 10) / 10) : sgf(p.avg)) + '</b></li></ul></div>';
   }
   var TR_ZOOM = [['8', '8 weeks', 8], ['13', '3 months', 13], ['26', '6 months', 26]];
+  // v345: looking back only (app v345)
+  function trVal(v, total) { return total ? (Math.round(v * 10) / 10).toFixed(1) : Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1); }
+  function trHead(A, total) { var K = A.look; return K.now == null ? '' : (K.n ? 'Last ' + (K.n >= 3 ? '3' : K.n) + ': ' : 'Baseline: ') + trVal(K.now, total); }
+  function trSay(A, total) {
+    var K = A.look; if (K.d == null) return K.left + ' more round' + (K.left === 1 ? '' : 's') + ' to compare with your earlier ones.';
+    return (K.dir === 'steady' ? 'Holding steady' : K.dir === 'better' ? 'Improving' : 'Slipping') + ' – last 3 rounds ' + trVal(K.now, total) + ', the ' + K.nb + ' before ' + trVal(K.before, total) + '.';
+  }
   function trendsHTML() {
     var who = view.trWho || mgWho(), TD = trendsData(who), np = TR_NP = !practiceOn(who), nowSet = TRD_NOW = TD.now, z = TR_ZOOM.filter(function (x) { return x[0] === view.trZoom; })[0] || TR_ZOOM[0];
     var h = '<div class="frostpage theme-sky mygamepage trendspage" id="trendspage"><div class="topbar frost"><button class="txt frostbtn" data-act="trback" id="trback">‹ ' + (view.trFrom === 'practice' ? 'Practice' : view.trFrom === 'home' ? 'Home' : 'My Game') + '</button><div class="title"><b>Trends</b><span>' + esc(who || '') + '</span></div><span class="tbsp"></span></div>';
-    // v218 (Scott): one dashed line, 3 weeks out – no band, no confidence
     // v260 (Scott): the text about the charts sits behind (i); a tap on a chart opens it full screen (sideways on a phone)
-    var trInfoTxt = '<p class="trlede" id="trlede">Each dot is a round – <span class="trkey tour"></span>tournament, <span class="trkey"></span>other. Solid: the average of your last 3 rounds. Dashed: where you\'re heading over the next ' + TRENDS.CFG.ahead + ' weeks.' + (np ? '' : ' Practice underneath holds steady on playing days <span class="trkey golf"></span> – playing is practice.') + '</p>' +
-      '<p class="trpatience" id="trpatience">The dashed line starts after ' + TRENDS.CFG.minRounds + ' rounds. Tap a dot to see the round. Tap a chart to see it full screen – on a phone it turns sideways.</p>' +
-      '<p class="help muted trnote">The dashed line starts from the average of your last 3 rounds and leans toward your last short game test' + (np ? '' : ', then bends with your practice over the last 2 weeks against your normal week – playing days count as practice, and it counts more in an area where you\'re losing strokes') + '. Any one round can land well either side.</p>';
+    var trInfoTxt = '<p class="trlede" id="trlede">Each dot is a round – <span class="trkey tour"></span>tournament, <span class="trkey"></span>other. The line is the average of your last 3 rounds. The thin dashed line is your average over the last 6 months.' + (np ? '' : ' Practice underneath holds steady on playing days <span class="trkey golf"></span> – playing is practice.') + '</p>' +
+      (TD.baseline ? '<p class="trpatience" id="trbase"><span class="trkey base"></span>Your baseline from setup starts every line. It counts as 3 rounds at first and fades out as you play – gone after 6 rounds.</p>' : '') +
+      '<p class="trpatience" id="trpatience">Tap a dot to see the round. Tap a chart to see it full screen – on a phone it turns sideways.</p>' +
+      '<p class="help muted trnote">Under each chart, your last 3 rounds are compared with up to 10 rounds before them. Holding steady means the difference is within your usual round-to-round swing.</p>';
     h += '<div class="trtoprow"><div class="stseg mgseg trzoom" id="trzoom" role="group" aria-label="Zoom">' + TR_ZOOM.map(function (x) { var on = x === z; return '<button class="' + (on ? 'sel' : '') + '" data-act="trzoom" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<button type="button" class="infobtn trinfobtn" id="trinfobtn" data-act="trinfo" aria-expanded="' + !!view.trInfo + '" aria-controls="trinfo" aria-label="About these charts"><span>i</span></button></div>' +
       '<div class="infotext trinfo" id="trinfo"' + (view.trInfo ? '' : ' hidden') + '>' + trInfoTxt + '</div>';
-    var end = TD.now + TRENDS.CFG.ahead * 7 * 864e5, endTxt = new Date(end).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     var card = function (A, total) {
       var nm = total ? 'Score' : A.name;
-      if (!A.ok) {
-        var left = Math.max(1, A.need - Math.floor(A.rounds + 1e-9));
-        if (A.dataWeeks < 1) return '<div class="trcard2 frost trnone" data-k="' + A.k + '"><b>' + esc(nm) + '</b><span>' + esc(total ? 'Play a few rounds to start this trend' : 'Needs a few rounds with ' + A.name.toLowerCase() + ' shots') + '</span></div>';
-        return '<div class="trcard2 frost trearly" data-k="' + A.k + '"><div class="trh"><b>' + esc(nm) + '</b><span class="trsoon">' + Math.min(A.rounds, A.need) + ' of ' + A.need + ' rounds</span></div>' +
-          trTap(A, trendChartSVG(A, TD.weeks, z[2], total)) + (view.trFs === A.k ? '' : trWeekHTML(TD, A, total)) +
-          '<p class="trfoot">' + (left === 1 ? '1 more round' : left + ' more rounds') + ' until the dashed line.</p></div>';
-      }
-      var f = function (v) { return total ? String(Math.round(v)) : (Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1)); }, last = A.fc.length - 1;
-      return '<div class="trcard2 frost" data-k="' + A.k + '"><div class="trh"><b>' + esc(nm) + '</b><span>' + (total ? '≈ ' : '') + esc(f(A.fc[last])) + ' by ' + esc(endTxt) + '</span></div>' +
-        trTap(A, trendChartSVG(A, TD.weeks, z[2], total)) + (view.trFs === A.k ? '' : trWeekHTML(TD, A, total)) + '<p class="trfoot trwhy"><b>Why:</b> ' + esc(trWhy(A, total)) + '</p></div>';
+      if (!A.pts.length) return '<div class="trcard2 frost trnone" data-k="' + A.k + '"><b>' + esc(nm) + '</b><span>' + esc(total ? 'Play a few rounds to start this trend' : 'Needs a few rounds with ' + A.name.toLowerCase() + ' shots') + '</span></div>';
+      return '<div class="trcard2 frost" data-k="' + A.k + '"><div class="trh"><b>' + esc(nm) + '</b><span>' + esc(trHead(A, total)) + '</span></div>' +
+        trTap(A, trendChartSVG(A, TD.weeks, z[2], total)) + (view.trFs === A.k ? '' : trWeekHTML(TD, A, total)) + '<p class="trfoot trsay">' + esc(trSay(A, total)) + '</p></div>';
     };
     h += card(TD.total, true) + TD.areas.map(function (A) { return card(A, false); }).join('');
-    if (view.trFs) h += trFsHTML(TD, z, endTxt);
+    if (view.trFs) h += trFsHTML(TD, z);
     return h + '</div>';
   }
   // v260 (Scott): a tap on a chart opens it full screen. On a phone held upright the chart is drawn sideways (turn the phone) and wider, so
   // the weeks spread out; "Upright" puts it back. Swipe down (or ✕, or Esc) closes it. Dots still open the round.
   function trTap(A, svg) { return '<div class="trtap" data-act="trfs" data-v="' + esc(A.k) + '" role="button" aria-label="' + esc((A.k === 'total' ? 'Score' : A.name) + ' – full screen') + '">' + svg + '</div>'; }
   function trFsRot() { var iw = window.innerWidth || 390, ih = window.innerHeight || 844; return ih > iw && view.trFsRot !== false; }
-  function trFsHTML(TD, z, endTxt) {
+  function trFsHTML(TD, z) {
     var k = view.trFs, total = TD.total && TD.total.k === k, A = total ? TD.total : TD.areas.filter(function (x) { return x.k === k; })[0];
-    if (!A || (!A.ok && A.dataWeeks < 1)) { view.trFs = null; return ''; }
+    if (!A || !A.pts.length) { view.trFs = null; return ''; }
     var iw = window.innerWidth || 390, ih = window.innerHeight || 844, port = ih > iw, rot = trFsRot(), bw = rot ? ih : iw, bh = rot ? iw : ih;
-    var H0 = TR_NP ? 122 : 232, cw = port && !rot ? 340 : Math.max(340, Math.round(H0 * (bw - 28) / Math.max(110, bh - (A.ok ? 112 : 84))), Math.round((bw - 28) / 2.2)); // never more than 2.2× (a big screen)
-    var nm = total ? 'Score' : A.name, last = (A.fc || []).length - 1, f = function (v) { return total ? String(Math.round(v)) : (Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1)); };
+    var H0 = TR_NP ? 122 : 232, cw = port && !rot ? 340 : Math.max(340, Math.round(H0 * (bw - 28) / Math.max(110, bh - 112)), Math.round((bw - 28) / 2.2)); // never more than 2.2× (a big screen)
+    var nm = total ? 'Score' : A.name;
     return '<div class="trfs' + (rot ? ' rot' : '') + '" id="trfs" role="dialog" aria-modal="true" aria-label="' + esc(nm + ' chart, full screen') + '"><div class="trfsin">' +
-      '<div class="trfstop"><b>' + esc(nm) + '</b><span>' + (A.ok && last >= 0 ? esc((total ? '≈ ' : '') + f(A.fc[last]) + ' by ' + endTxt) : '') + '</span>' +
+      '<div class="trfstop"><b>' + esc(nm) + '</b><span>' + esc(trHead(A, total)) + '</span>' +
       (port ? '<button type="button" class="trfsbtn" id="trfsrot" data-act="trfsrot">' + (rot ? '↺ Upright' : '↻ Sideways') + '</button>' : '') +
       '<button type="button" class="trfsbtn trfsx" id="trfsx" data-act="trfs" data-v="" aria-label="Close full screen">✕</button></div>' +
       '<div class="trfschart">' + trendChartSVG(A, TD.weeks, z[2], total, cw) + '</div>' + trWeekHTML(TD, A, total) +
-      (A.ok ? '<p class="trfswhy"><b>Why:</b> ' + esc(trWhy(A, total)) + '</p>' : '') + '<p class="trfshint">Swipe down to close</p></div></div>';
-  }
-  function trWhy(A, total) {
-    var P = [], sgf = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1); }, end = A.fc[A.fc.length - 1], from = total ? A.formScore : A.form, d = total ? from - end : end - from;
-    P.push(total ? 'last 3 rounds ≈ ' + Math.round(from * 10) / 10 : 'last 3 rounds ' + sgf(from));
-    if (A.test) { var age = Math.round((Date.now() - A.test.t) / 864e5 / 7); P.push('test ' + sgf(A.test.v) + (age >= 1 ? ', ' + age + ' wk old' : ', this week') + ' (counts ' + Math.round(A.gammaNow * 100) + '%)'); }
-    if (A.usePr) { var m = Math.round(A.dX * 60 / 5) * 5; P.push(Math.abs(m) < 10 ? 'practice about normal' : 'practice ' + (m > 0 ? 'up ' : 'down ') + Math.abs(m) + ' min/week');
-      if (Math.abs(m) >= 10 && A.room > 1.15) P.push('a weak spot, so it counts more'); }
-    if (A.feelLast != null && Math.abs(A.feelLast) >= 0.5) P.push(A.feelLast > 0 ? 'sessions felt good' : 'sessions felt off');
-    var lead = Math.abs(d) < (total ? 0.5 : 0.1) ? 'Holding steady – ' : d > 0 ? 'Improving – ' : 'Slipping – ';
-    return lead + P.join(' · ');
+      '<p class="trfswhy">' + esc(trSay(A, total)) + '</p>' + '<p class="trfshint">Swipe down to close</p></div></div>';
   }
   var TRD_NOW = 0; // v258: the Trends page's "now" (TD.now) for the chart
   var TR_NP = false;
@@ -1117,20 +1105,19 @@
   }
   var TR_HATCH = 0;
   function trendChartSVG(A, weeks, Z, total, cw) {
-    var np = TR_NP, early = !A.ok, FC = A.fc || [], DAYM = 864e5, now = TRD_NOW || Date.now();
-    var N0 = weeks.length, H0 = Math.max(0, N0 - Z), t0 = weeks[H0], t1 = now + FC.length * 7 * DAYM + (FC.length ? 0 : 7 * DAYM);
+    var np = TR_NP, DAYM = 864e5, now = TRD_NOW || Date.now();
+    var N0 = weeks.length, H0 = Math.max(0, N0 - Z), t0 = weeks[H0], t1 = now;
     var CW = cw || 340, PH = 92, GAP = 18, T = 8, LX = 30, RX = 14, B = 22, H = T + PH * 2 + GAP + B, BOT = T + PH * 2 + GAP; if (np) { H = T + PH + B; BOT = T + PH; }
     var x = function (t) { return LX + (t - t0) * (CW - LX - RX) / (t1 - t0); }, xt = x(now), f1 = function (v) { return v.toFixed(1); };
     var pts = (A.pts || []).filter(function (p) { return p.t >= t0 && p.t <= now + DAYM; });
-    var yv = pts.map(function (p) { return p.v; }).concat(pts.map(function (p) { return p.avg; }), FC, A.normY == null ? [] : [A.normY * (total ? -1 : 1)]);
+    var yv = pts.map(function (p) { return p.v; }).concat(pts.map(function (p) { return p.avg; }), A.avg == null ? [] : [A.avg]);
     if (!yv.length) yv = total ? [70, 80] : [-1, 1];
     var lo = Math.min.apply(null, yv), hi = Math.max.apply(null, yv), pad = Math.max(0.3, (hi - lo) * 0.12);
     if (!total) { lo = Math.min(lo, -0.5); hi = Math.max(hi, 0.5); } lo -= pad; hi += pad;
     var ys = function (v) { return T + (hi - v) * PH / (hi - lo); };
     var PD = (A.pd || []).filter(function (p) { return p.t >= t0 - DAYM; }), pHi = Math.max(0.5, Math.max.apply(null, PD.map(function (p) { return p.h; }).concat([A.normX || 0]))) * 1.12, yp = function (v) { return T + PH + GAP + (pHi - v) * PH / pHi; };
-    var normY = total ? -A.normY : A.normY;
-    var o = '<svg class="trchart" viewBox="0 0 ' + CW + ' ' + H + '" role="img" aria-label="' + esc(A.name) + ': every round, the average of the last 3, practice, and where it\'s heading">';
-    if (!early) o += '<rect x="' + f1(xt) + '" y="' + (T - 2) + '" width="' + f1(CW - RX - xt + 4) + '" height="' + (BOT - T + 4) + '" class="trfuture"/>';
+    var normY = A.avg;
+    var o = '<svg class="trchart" viewBox="0 0 ' + CW + ' ' + H + '" role="img" aria-label="' + esc(A.name) + ': every round, the average of the last 3, and practice">';
     var stp = total ? (hi - lo > 12 ? 5 : 2) : (hi - lo > 2.5 ? 1 : 0.5);
     for (var g = Math.ceil(lo / stp) * stp; g <= hi + 1e-9; g += stp) { var gy = f1(ys(g)), zero = !total && Math.abs(g) < 1e-9;
       o += '<line x1="' + LX + '" x2="' + (CW - RX) + '" y1="' + gy + '" y2="' + gy + '" class="' + (zero ? 'trzero' : 'trgrid2') + '"/><text x="' + (LX - 4) + '" y="' + f1(ys(g) + 3.5) + '" text-anchor="end" class="trax">' + (total ? g : g > 0 ? '+' + (stp < 1 ? g.toFixed(1) : g) : g < 0 ? '−' + (stp < 1 ? (-g).toFixed(1) : -g) : '0') + '</text>'; }
@@ -1140,16 +1127,11 @@
       o += '<line x1="' + lx + '" x2="' + lx + '" y1="' + (T - 2) + '" y2="' + BOT + '" class="trles' + (L.change === 'big' ? ' big' : '') + '"/><text x="' + f1(x(lt) - 3) + '" y="' + (T + PH - 3) + '" text-anchor="end" class="trlestx">' + esc(L.change === 'big' ? L.what || 'Big change' : 'Lesson') + '</text>'; }); });
     // the solid line: the average of the last 3 rounds, at each round
     var hist = pts.map(function (p) { return [x(p.t), ys(p.avg)]; }); if (hist.length > 1) o += '<path d="' + monoPath(hist) + '" class="trsg"/>';
-    if (!early && pts.length) {
-      var st = [xt, ys(pts[pts.length - 1].avg)], M = [st].concat(FC.map(function (v, k) { return [x(now + (k + 1) * 7 * DAYM), ys(v)]; })), eP = M[M.length - 1];
-      if (hist.length) o += '<path d="M' + f1(hist[hist.length - 1][0]) + ' ' + f1(hist[hist.length - 1][1]) + ' L' + f1(st[0]) + ' ' + f1(st[1]) + '" class="trsg"/>';
-      o += '<path d="' + monoPath(M) + '" class="trmid"/><circle cx="' + f1(eP[0]) + '" cy="' + f1(eP[1]) + '" r="4" class="trend"/>';
-    }
     // every round: gold = tournament, open = other rounds; tap for the round
     var sel = view.trTap && view.trTap.k === A.k ? view.trTap.id : null;
-    pts.forEach(function (p) { o += '<circle cx="' + f1(x(p.t)) + '" cy="' + f1(ys(p.v)) + '" r="' + (p.tour ? 4.6 : 4.2) + '" class="trdot2' + (p.tour ? ' tour' : '') + (sel === p.id ? ' on' : '') + '"/>'; });
+    pts.forEach(function (p) { if (p.base) { var bx = x(p.t), by = ys(p.v); o += '<path d="M' + f1(bx) + ' ' + f1(by - 5.5) + 'L' + f1(bx + 5.5) + ' ' + f1(by) + 'L' + f1(bx) + ' ' + f1(by + 5.5) + 'L' + f1(bx - 5.5) + ' ' + f1(by) + 'Z" class="trbase0' + (sel === p.id ? ' on' : '') + '"/>'; return; } // v305: the baseline – a diamond
+      o += '<circle cx="' + f1(x(p.t)) + '" cy="' + f1(ys(p.v)) + '" r="' + (p.tour ? 4.6 : 4.2) + '" class="trdot2' + (p.tour ? ' tour' : '') + (sel === p.id ? ' on' : '') + '"/>'; });
     pts.forEach(function (p) { o += '<circle cx="' + f1(x(p.t)) + '" cy="' + f1(ys(p.v)) + '" r="11" class="trhit" data-act="trwk" data-v="' + A.k + '|' + esc(p.id) + '" role="button" aria-label="' + esc(new Date(p.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + (p.course || 'round')) + '"/>'; });
-    o += '<line x1="' + f1(xt) + '" x2="' + f1(xt) + '" y1="' + (T - 4) + '" y2="' + BOT + '" class="trtoday"/><text x="' + f1(xt + 3) + '" y="' + (T + 7) + '" class="trax">today</text>';
     o += '<text x="' + (LX + 2) + '" y="' + (T + 10) + '" class="trpl">' + (total ? 'Score · lower is better' : 'Strokes gained / round') + '</text>';
     // practice: a smooth daily line, flat on playing days
     if (!np) { o += '<line x1="' + LX + '" x2="' + (CW - RX) + '" y1="' + f1(yp(0)) + '" y2="' + f1(yp(0)) + '" class="trbase"/>';
@@ -1163,8 +1145,7 @@
       o += '<text x="' + (LX + 2) + '" y="' + (T + PH + GAP + 10) + '" class="trpl pr">Practice / week</text>'; }
     var lab = function (t) { return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }, span = now - t0, n = 3;
     for (var k = 0; k < n; k++) { var lt = t0 + span * k / n; if (Math.abs(x(lt) - xt) < 44) continue; o += '<text x="' + f1(x(lt)) + '" y="' + (H - 6) + '" text-anchor="' + (k ? 'middle' : 'start') + '" class="trax">' + lab(lt) + '</text>'; }
-    o += '<text x="' + f1(xt) + '" y="' + (H - 6) + '" text-anchor="middle" class="trax now">' + lab(now) + '</text>';
-    if (FC.length && x(t1) - xt > 60) o += '<text x="' + (CW - RX) + '" y="' + (H - 6) + '" text-anchor="end" class="trax">' + lab(t1) + '</text>';
+    o += '<text x="' + f1(xt + 8) + '" y="' + (H - 6) + '" text-anchor="end" class="trax now">today</text>';
     return o + '</svg>';
   }
   function dayKey(e) { return String(e.date || '').slice(0, 10); }

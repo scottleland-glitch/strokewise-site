@@ -115,8 +115,8 @@
     var practiceOn = !(A.profile && A.profile.mode === 'stats');
     try {
       var TD = X.TR.build(rows.map(function (r) { return r.round; }), practiceOn ? X.MG.validPractice(A.practice || []) : [], X.SG, X.MG, { bl: P.bl, weeks: 26, tests: [], roundsOnly: !practiceOn, now: now });
-      var w = TD && TD.areas.filter(function (a) { return a.ok && a.heading && !named[a.k]; })[0]; // v218: the dashed line starts after 3 rounds (the app dropped the confidence levels)
-      if (w) F.push({ tone: 'amber', kind: 'trend', text: CATS.filter(function (c) { return c.k === w.k; })[0].name + ' forecast: trending worse', to: 'trends' });
+      var w = TD && X.TR.slipped({ areas: TD.areas.filter(function (a) { return !named[a.k]; }) }); // v345: the last 3 rounds against the ones before (no forecast)
+      if (w) F.push({ tone: 'amber', kind: 'trend', text: CATS.filter(function (c) { return c.k === w.k; })[0].name + ' ' + fmtSG(w.look.d) + ' last 3 rounds', to: 'trends' });
     } catch (e) {}
     if (trend.dir === 'worse' && trend.diff >= TREND_ALERT) F.push({ tone: 'red', kind: 'score', text: 'Score trend increasing ' + trendRate(trend) + ' (last ' + trend.used + ' rounds)', to: 'rounds' });
     if (!rows.length) F.push({ tone: 'amber', kind: 'none', text: (A.rounds || []).length ? 'No finished rounds yet' : 'No rounds shared yet', to: 'rounds' });
