@@ -451,3 +451,9 @@ table.rt.t5 { table-layout: fixed; width: 100%; } .rt.t5 th:nth-child(1) { width
 /* v312 Putting tab: the app's Putting page without its phone top bar (‹ My Game / Home); the page head above names it */
 .appui.putt .puapage > .topbar { display: none; }
 .appui.putt .puapage { min-height: 0; }
+
+/* v352 reports: the Letter pages on the screen */
+.repbar { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 18px; }
+.sheets { display: grid; gap: 22px; justify-items: center; margin-bottom: 28px; }
+.sheet { width: 100%; max-width: 880px; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 2px 14px rgba(20, 39, 26, .08); overflow: hidden; }
+.sheet svg { display: block; width: 100%; height: auto; }
