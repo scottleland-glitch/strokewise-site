@@ -54,6 +54,17 @@ Hand-written on the web side (`pages.js` / `app.js`), not generated:
 
 Not ported, on purpose: Bag, Wedges chart, Courses, Settings, PDF/story/backup, Drive/sync, hole data entry, session start/log, any edit or delete.
 
+## Athlete list (Dec 2026)
+
+One solid tile per athlete: name, one line, average of the last 5 full rounds. Colours go by joining order, so no two repeat until there are more than 12.
+
+- The line: `CALC.noteFor(summary, sort)`. Whatever the list is sorted by when the athlete has it, else attention, new tournament, new round, new test, next tournament (within 30 days), smaller alerts, new practice, "Holding steady". Sorting: `CALC.sortList`.
+- **Needs attention (!)**: a skill 0.75+ below usual over 3 months, a skill losing 2+ strokes in the latest round (7 days), scores rising 0.5+ a round, no rounds in 3+ weeks, or a bad short game test.
+- **Bad test** (`badTest`): a part of the latest test loses 0.15+ strokes a shot more (bunker 0.25) than the average of up to six earlier tests, at least two. Shown for 14 days.
+- **Upcoming tournament** is `profile.tour` ({ date, big }) from the athlete's practice plan. It has no name.
+
+Athlete pages: one slim header (`chrome()`), the ten sections in one row (two on a phone), and `navrow()` for back / earlier / later.
+
 ## Reports (app v354)
 
 `#/a/<id>/reports` (tab after Tests) shows the app's coach report: a month or the last 3 months, three pages for a coach (playing, short game and putting, training), or the first two for a college coach. `#/a/<id>/round/<id>/report` (button on a round) shows the one-page round report. The coach report has the My Game spider and proximity to the pin (30–60, 60–100, 100+ yd). Both come from `lib/reports.js`, copied unchanged from the app: its pages are drawn on screen as SVG and saved as a PDF with `vendor/jspdf.umd.min.js` (loaded only when Save as PDF is clicked). `APPVIEWS.practice.planItems` was added to `lib/appviews.js` and `dev/port/shim.js` for the plan line; `lib/insights.js` is the app's v354 copy. Course rating isn't shared by athletes, so the round report leaves it out here. Test: `dev/coach-test/reports-web.js`.

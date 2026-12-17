@@ -113,6 +113,8 @@ function buildAthlete(spec, idx, now) {
       t.shots[st.id] = st.shots.map((spec2) => testShot(r, st, spec2, q)); });
     tests.push(t); }
   const profile = { bench: spec.bench, mode: idx === 3 ? 'log' : 'full', typical: { h: 3, r: 4 } };
+  const TOUR = { 0: [4, true], 7: [12, false], 4: [45, true] }[idx]; // next tournament: days from now, big
+  if (TOUR) { const d = new Date(now); d.setDate(d.getDate() + TOUR[0]); profile.tour = { date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), big: TOUR[1] }; }
   return { name: spec.name, rounds, tests, practice, profile };
 }
 function roundHoles(r, form) { const h = []; for (let i = 0; i < 18; i++) h.push(simHole(r, i, form)); return h; }

@@ -40,7 +40,9 @@
     function dist(lie, d) { return CALC.dtxt(lie, d); }
     function benchSelect(uid, P, id) { var cur = benchId(uid, P);
       return '<label class="inl">Benchmark <select data-sel="bench" data-uid="' + E(uid) + '" aria-label="Benchmark">' + SG.BASELINES.map(function (b) { return '<option value="' + b.id + '"' + (b.id === cur ? ' selected' : '') + '>' + E(b.name) + (b.id === P.bl ? ' (athlete’s)' : '') + '</option>'; }).join('') + '</select></label>'; }
-    function pager(prev, next, mid) { return '<div class="pager">' + (prev ? '<a class="btn sec sm" href="' + prev.href + '">‹ ' + prev.label + '</a>' : '<span></span>') + (mid ? '<span class="mid">' + mid + '</span>' : '') + (next ? '<a class="btn sec sm" href="' + next.href + '">' + next.label + ' ›</a>' : '<span></span>') + '</div>'; }
+    // one slim line: ‹ back on the left, ‹ earlier · 3 of 12 · later › on the right
+    function navrow(uid, to, label, prev, next, mid) { var step = function (o, older) { return o ? '<a href="' + o.href + '" class="' + (older ? 'prev' : 'next') + '" aria-label="' + o.aria + '">' + (older ? '‹ ' + o.label : o.label + ' ›') + '</a>' : ''; };
+      return '<div class="navrow"><a class="up" href="' + H(uid, to) + '">‹ ' + label + '</a><span class="steps">' + step(prev, true) + '<span class="mid">' + mid + '</span>' + step(next, false) + '</span></div>'; }
     function periodSeg() { return '<div class="seg" role="group" aria-label="Time frame">' + CALC.PERIODS.map(function (p) { return '<button data-act="period" data-v="' + p.id + '" class="' + (p.id === ST.period ? 'on' : '') + '" aria-pressed="' + (p.id === ST.period) + '">' + p.name + '</button>'; }).join('') + '</div>'; }
     function back(uid, to, label) { return '<div class="subnav"><a href="' + H(uid, to) + '">‹ ' + label + '</a></div>'; }
     var sumMemo = {};
@@ -79,7 +81,7 @@
       // v268 (Scott): All rounds is the big, easy-to-find button; older / newer are small pills either side of "Round 9 of 11"
       var nav = function (o, older) { return o ? '<a class="btn sec xs rnstep" id="' + (older ? 'rnolder' : 'rnnewer') + '" href="' + H(uid, 'round/' + encodeURIComponent(o.id)) + '" aria-label="' + (older ? 'Older' : 'Newer') + ' round, ' + fd(o.t) + '">' + (older ? '‹ ' + fd(o.t) : fd(o.t) + ' ›') + '</a>' : '<span class="rnstep"></span>'; };
       var h = '<div class="roundnav"><a class="btn pri allrounds" id="allrounds" href="' + H(uid, 'rounds') + '">‹ All rounds</a><div class="rnpager">' + nav(older, true) +
-        '<span class="mid">Round ' + (P.rows.length - i) + ' of ' + P.rows.length + '</span>' + nav(newer, false) + '</div></div>';
+        '<span class="mid">' + (P.rows.length - i) + ' of ' + P.rows.length + '</span>' + nav(newer, false) + '</div></div>';
       var yds = 0; r.holes.forEach(function (x) { yds += SG.holeYards(x) || 0; });
       h += '<div class="rhead"><div><h2>' + E(row.course) + '</h2><div class="sub">' + fd(row.t, true) + ' · ' + row.holes + ' holes ' + plays(row) + newTag(uid, 'rounds', id) + '</div></div>' + benchSelect(uid, P) + '</div>';
       h += '<div class="tilesm">' + tile('Score', '<b>' + S.strokes + '</b> <small>' + (row.full ? par(row.toPar) : row.holes + ' holes') + '</small>', yds ? yds + ' yd' : '') +
@@ -171,7 +173,7 @@
       if (!row || !row.round.holes[hi]) return empty('That hole isn’t in this round. <a href="' + H(uid, 'rounds') + '">Back to rounds</a>');
       var r = row.round, S = SG.summarize(r, bl), hh = S.holes[hi], hole = r.holes[hi], rid = encodeURIComponent(id), N = r.holes.length;
       var pin = hole.pin && SG.PIN_NAME ? SG.PIN_NAME[hole.pin] : '';
-      var h = back(uid, 'round/' + rid, E(row.course) + ' · ' + fd(row.t)) + pager(hi > 0 ? { href: H(uid, 'round/' + rid + '/hole/' + hi), label: 'Hole ' + hi } : null, hi < N - 1 ? { href: H(uid, 'round/' + rid + '/hole/' + (hi + 2)), label: 'Hole ' + (hi + 2) } : null, 'Hole ' + n + ' of ' + N);
+      var h = navrow(uid, 'round/' + rid, E(row.course) + ' · ' + fd(row.t), hi > 0 ? { href: H(uid, 'round/' + rid + '/hole/' + hi), label: hi, aria: 'Hole ' + hi } : null, hi < N - 1 ? { href: H(uid, 'round/' + rid + '/hole/' + (hi + 2)), label: hi + 2, aria: 'Hole ' + (hi + 2) } : null, n + ' of ' + N);
       h += '<div class="rhead"><div><h2>Hole ' + n + '</h2><div class="sub">Par ' + hole.par + (SG.holeYards(hole) ? ' · ' + SG.holeYards(hole) + ' yd' : '') + (pin ? ' · pin ' + E(pin.toLowerCase()) : '') + '</div></div>' + benchSelect(uid, P) + '</div>';
       if (!hh.done) return h + empty('This hole wasn’t finished.');
       var sc = hh.strokes - hole.par, putts = hh.putts;
@@ -289,9 +291,9 @@
       var same = logs.filter(function (x) { return x.id !== id && AV.data.dayKey(x) === key; });
       var wk = logs.filter(function (x) { var d = Math.abs(Date.parse(x.date) - t); return d <= 3.5 * DAY; }), wkMin = wk.reduce(function (s, x) { return s + x.min; }, 0);
       var sk = CATS.filter(function (c) { return c.spokes.indexOf(e.spoke) >= 0; })[0], c = ctx(uid), D = sk ? CALC.skillDetail(c.A, LIBS, sk.k, {}) : null;
-      var h = back(uid, 'practice', 'All practice') + pager(older ? { href: H(uid, 'practice/' + encodeURIComponent(older.id)), label: 'Earlier · ' + fd(Date.parse(older.date)) } : null, newer ? { href: H(uid, 'practice/' + encodeURIComponent(newer.id)), label: 'Later · ' + fd(Date.parse(newer.date)) } : null, 'Session ' + (logs.length - i) + ' of ' + logs.length);
+      var h = navrow(uid, 'practice', 'All practice', older ? { href: H(uid, 'practice/' + encodeURIComponent(older.id)), label: fd(Date.parse(older.date)), aria: 'Earlier session, ' + fd(Date.parse(older.date)) } : null, newer ? { href: H(uid, 'practice/' + encodeURIComponent(newer.id)), label: fd(Date.parse(newer.date)), aria: 'Later session, ' + fd(Date.parse(newer.date)) } : null, (logs.length - i) + ' of ' + logs.length);
       h += '<div class="rhead"><div><h2>' + E(AV.data.prTitle(e)) + (e.kind === 'lesson' ? ' <span class="tag">Lesson</span>' : '') + newTag(uid, 'practice', id) + '</h2><div class="sub">' + E(AV.data.dayLabel(key, true)) + ' · ' + E(spokeName(e.spoke)) + '</div></div></div>';
-      h += '<div class="tilesm">' + tile('Time', e.min + ' min', AV.data.hmS(e.min)) + tile('Skill', E(spokeName(e.spoke)), '') + tile('Kind', E(prKind(e)) || '–', 'reps, mixed or game-like') + tile('Feel', E(feelTxt(e)) || '–', 'how it went') + tile('That week', X.hm(wkMin), wk.length + ' sessions') + '</div>';
+      h += '<div class="tilesm">' + tile('Time', e.min + ' min', e.min > 60 ? AV.data.hmS(e.min) : '') + tile('Skill', E(spokeName(e.spoke)), '') + tile('Kind', E(prKind(e)) || '–', '') + tile('Feel', E(feelTxt(e)) || '–', '') + tile('That week', X.hm(wkMin), wk.length + ' sessions') + '</div>';
       if (e.kind === 'lesson') h += '<div class="card"><h3>Lesson</h3><dl class="kv">' + (e.coach ? '<dt>Coach</dt><dd>' + E(e.coach) + '</dd>' : '') + '<dt>Change</dt><dd>' + (e.change === 'big' ? 'Big change. The app resets the trend for this area.' : 'Fine tune') + '</dd>' + (e.what ? '<dt>Worked on</dt><dd>' + E(e.what) + '</dd>' : '') + (e.lesson ? '<dt>Notes</dt><dd>' + E(e.lesson) + '</dd>' : '') + '</dl></div>';
       if (same.length) h += '<div class="card"><h3>Same day</h3><ul class="lst">' + same.map(function (x) { return '<li><a href="' + H(uid, 'practice/' + encodeURIComponent(x.id)) + '">' + E(AV.data.prTitle(x)) + '</a> · ' + x.min + ' min · ' + E(spokeName(x.spoke)) + '</li>'; }).join('') + '</ul></div>';
       if (D) h += '<div class="card"><h3>How ' + sk.name.toLowerCase() + ' is going on the course</h3><p class="sub">Last 5 rounds ' + (D.avg5 == null ? 'have no shots yet' : sgv(D.avg5) + ' per 18 holes') + (D.usual != null ? ', usual ' + sgv(D.usual) : '') + (D.delta != null ? ' ' + arrowSG(D.delta) : '') + '. ' + X.hm(D.m90) + ' of practice in the last 90 days.</p><p><a class="btn sec sm" href="' + H(uid, 'skill/' + sk.k) + '">Open ' + sk.name + '</a> <a class="btn sec sm" href="' + H(uid, 'plan') + '">Practice plan</a></p></div>';
@@ -314,7 +316,7 @@
       var rows = testRows(uid), x = rows.filter(function (r) { return r.t.id === id; })[0];
       if (!x) return back(uid, 'tests', 'All tests') + empty('That test isn’t in this athlete’s finished tests.');
       mark(uid, id); var older = rows[x.i + 1], newer = rows[x.i - 1], test = x.full, c = ctx(uid), bl = benchId(uid, c.P);
-      var h = back(uid, 'tests', 'All tests') + pager(older ? { href: H(uid, 'test/' + encodeURIComponent(older.t.id)), label: 'Earlier · ' + fd(older.t.t) } : null, newer ? { href: H(uid, 'test/' + encodeURIComponent(newer.t.id)), label: 'Later · ' + fd(newer.t.t) } : null, 'Test ' + (rows.length - x.i) + ' of ' + rows.length);
+      var h = navrow(uid, 'tests', 'All tests', older ? { href: H(uid, 'test/' + encodeURIComponent(older.t.id)), label: fd(older.t.t), aria: 'Earlier test, ' + fd(older.t.t) } : null, newer ? { href: H(uid, 'test/' + encodeURIComponent(newer.t.id)), label: fd(newer.t.t), aria: 'Later test, ' + fd(newer.t.t) } : null, (rows.length - x.i) + ' of ' + rows.length);
       h += '<div class="rhead"><div><h2>Short game test</h2><div class="sub">' + fd(x.t.t, true) + newTag(uid, 'tests', id) + '</div></div>' + benchSelect(uid, c.P) + '</div>';
       h += testTable(uid, test, rows.slice(x.i + 1).map(function (r) { return r.full; }), bl);
       h += '<div class="card"><h3>The app’s test report</h3><p class="sub">Spider chart, bars against your usual and the coaching notes, as the athlete sees them.</p>' + withAV(uid, function () { var v = AV.view; v.sgt = { mode: 'result', id: id, who: c.A.name }; v.screen = 'sgtest'; return panel(AV.html.sgtResult(), 'full sgt'); }) + '</div>';

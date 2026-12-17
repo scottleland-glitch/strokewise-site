@@ -52,44 +52,49 @@ const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond
   const hashOf = () => p.evaluate(() => location.hash), body = () => p.textContent('#app');
   const names = await p.$$eval('.acard .nm', (r) => r.map((x) => x.textContent));
   ok('athlete list is one card per athlete (10)', names.length === 10 && (await p.$$('.tbl')).length === 0, names.join(', '));
-  ok('team code shown with Invite button', (await p.textContent('.codecard .code')) === S.coach.code && /Invite/.test(await p.textContent('.codecard')));
-  ok('"Latest activity" heading', /Latest activity/.test(await p.textContent('.sechead h2')));
-  ok('card has avatar, name, activity line, tags and AVG (5)', await p.$eval('.acard', (c) => !!(c.querySelector('.av') && c.querySelector('.nm') && c.querySelector('.awhen') && c.querySelector('.atags .tagp') && /AVG \(5\)/.test(c.textContent))));
-  ok('red ! badge on athletes who need attention', (await p.$$('.acard .bang')).length >= 2);
-  ok('every tag on the list is a link', await p.$$eval('.acard .tagp', (t) => t.every((x) => x.tagName === 'A' || x.querySelector('a'))));
+  ok('team code and Invite button in the header', (await p.textContent('#tcode')) === S.coach.code && /Invite/.test(await p.textContent('.lhead')));
+  ok('each tile has its own colour (10 athletes, 10 colours)', new Set(await p.$$eval('.acard', (c) => c.map((x) => getComputedStyle(x).backgroundColor))).size === 10);
+  ok('tile = name, one line, average score, nothing else', await p.$$eval('.acard', (c) => c.every((x) => x.querySelectorAll('.nm').length === 1 && x.querySelectorAll('.anote').length === 1 && x.querySelectorAll('.ascore').length === 1 && x.children.length === 2 && x.querySelector('.anote span').textContent.length > 3)));
+  ok('! on athletes who need attention, and they come first', await p.$$eval('.acard', (c) => { const b = c.map((x) => !!x.querySelector('.abang')); return b.filter(Boolean).length >= 2 && b.lastIndexOf(true) === b.filter(Boolean).length - 1; }), (await p.$$eval('.acard .anote', (c) => c.map((x) => x.textContent))).join(' | '));
+  ok('every tile is a link to the athlete', await p.$$eval('.acard', (t) => t.every((x) => x.tagName === 'A' && /^#\/a\//.test(x.getAttribute('href')))));
   await p.screenshot({ path: OUT + '/02-athlete-list-1440x900.png' }); await p.screenshot({ path: OUT + '/02b-athlete-list-full.png', fullPage: true });
   const txt = await p.textContent('#app'); ok('no "slipped" / "Pin High" wording on list', !/slip|pin high|jumps out|practise/i.test(txt));
   // search + sort
   await p.fill('#q', 'maya'); ok('search filters', (await p.$$('.acard')).length === 1); await p.fill('#q', '');
-  await p.selectOption('#sort', 'name'); const byName = await p.$$eval('.acard .nm', (r) => r.map((x) => x.textContent)); ok('sort by name', byName.join() === byName.slice().sort((a, b) => a.localeCompare(b)).join());
-  await p.selectOption('#sort', 'latest');
+  const sortBy = async (pg, v) => { await pg.click('#sortbtn'); await pg.click('#sortmenu [data-v=' + v + ']'); await pg.waitForTimeout(100); };
+  await p.click('#sortbtn'); ok('sort menu has the seven choices, with counts', (await p.$$eval('#sortmenu button span', (b) => b.map((x) => x.textContent).join())) === 'Needs attention,New round,New tournament,Upcoming tournament,Most improved,Gone quiet,Name' && (await p.$$('#sortmenu em')).length === 6); await p.screenshot({ path: OUT + '/02c-sort-menu.png' });
+  await p.keyboard.press('Escape'); ok('Escape closes the sort menu', !(await p.$('#sortmenu'))); await p.click('#sortbtn'); await p.click('.lhead h1'); ok('a click elsewhere closes the sort menu', !(await p.$('#sortmenu')));
+  await sortBy(p, 'name'); const byName = await p.$$eval('.acard .nm', (r) => r.map((x) => x.textContent)); ok('sort by name', byName.join() === byName.slice().sort((a, b) => a.localeCompare(b)).join());
+  await sortBy(p, 'up'); const ups = await p.$$eval('.acard .anote', (r) => r.slice(0, 3).map((x) => x.textContent)); ok('upcoming tournament: soonest first', /^Big tournament in 4 days/.test(ups[0]) && /^Tournament in 12 days/.test(ups[1]) && /^Big tournament in 45 days/.test(ups[2]), ups.join(' | '));
+  await sortBy(p, 'quiet'); ok('gone quiet: Hannah first', /Hannah Kim.*No rounds in \d weeks/.test(await p.textContent('.acard')));
+  await sortBy(p, 'attention');
   // copy invite
   await D.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:' + WEB });
-  await p.click('.codecard [data-act=copycode]'); const clip = await p.evaluate(() => navigator.clipboard.readText()); ok('invite text uses the app join link', clip.includes('https://app.strokewise.app/?team=' + S.coach.code), clip.slice(0, 90) + '…');
-  // period switch
-  await p.click('.seg [data-v=all]'); await p.waitForTimeout(200); ok('period switch re-renders', (await p.textContent('#cnt')).includes('all time')); await p.click('.seg [data-v="3m"]');
+  await p.click('.lhead [data-act=copycode]'); const clip = await p.evaluate(() => navigator.clipboard.readText()); ok('invite text uses the app join link', clip.includes('https://app.strokewise.app/?team=' + S.coach.code), clip.slice(0, 90) + '…');
+
+
 
   // ---------- new items arrive from the athletes' phones; the coach refreshes ----------
   await p.waitForTimeout(1200);
   await SEED.pushNew('http://127.0.0.1:' + FAKE, J, { tests: 1, practice: 2 }, Date.now()); await SEED.pushNew('http://127.0.0.1:' + FAKE, CH, { rounds: 1 }, Date.now()); await SEED.pushNew('http://127.0.0.1:' + FAKE, MA, { practice: 1 }, Date.now());
-  await p.click('[data-act=refresh]'); const jc = '.acard[data-uid="' + J.uid + '"]';
-  await p.waitForFunction((s) => { const c = document.querySelector(s); return c && /New: 1 test, practice/.test(c.textContent); }, jc, { timeout: 8000 }).catch(async () => { console.log('DEBUG card:', (await p.textContent(jc)).replace(/\s+/g, ' ')); });
-  ok('list shows "New: 1 test, practice" on the athlete’s card', /New: 1 test, practice/.test(await p.textContent(jc)), (await p.textContent(jc + ' .tagp.blue')));
-  ok('another athlete shows "New: 1 round"', /New: 1 round/.test(await p.textContent('.acard[data-uid="' + CH.uid + '"]')));
-  ok('latest-activity line names the newest item', /Short game test|Practice/.test(await p.textContent(jc + ' .awhen')), await p.textContent(jc + ' .awhen'));
+  await p.click('[data-act=refresh]'); const jc = '.acard[data-uid="' + J.uid + '"]', cc = '.acard[data-uid="' + CH.uid + '"]';
+  await p.waitForFunction(() => !/Updating/.test(document.getElementById('upd').textContent), null, { timeout: 8000 }); await sortBy(p, 'round');
+  ok('sorted by new round: that athlete is first and the line says so', (await p.$eval('.acard', (c) => c.dataset.uid)) === CH.uid && /New round · \d+ \(.+\) · today/.test(await p.textContent(cc)), await p.textContent(cc));
+  await sortBy(p, 'attention');
+
   await p.screenshot({ path: OUT + '/03-athlete-list-alerts-1440x900.png' });
-  // click the "1 test" part of the New tag → that test
-  await p.click(jc + ' .tagp.blue a:text-is("1 test")'); await p.waitForSelector('.rt.skills'); await p.waitForTimeout(400);
+  // the athlete's page lists what is new; click the test
+  await p.click(jc); await p.waitForSelector('.flagrow.blue'); ok('athlete page shows "New: 1 test, practice"', /New: 1 test, practice/.test(await p.textContent('.flagrow.blue'))); await p.click('.flagrow.blue a:text-is("1 test")'); await p.waitForSelector('.rt.skills'); await p.waitForTimeout(400);
   ok('clicking "New: 1 test" opens that exact test (hash route, still on the site)', new RegExp('#/a/' + J.uid + '/test/tn1_0').test(await hashOf()) && p.url().startsWith(BASE), await hashOf());
   const tb = await body(); ok('test page: skills table, every shot, vs usual, benchmark', ['Skills: this test', 'Every shot', 'Benchmark', 'vs usual', 'Lag putts'].every((x) => tb.includes(x)) && (await p.$$('.rt.attempts')).length >= 6);
   ok('test page: the app’s test report is there too', (await p.$$('.appui.sgt')).length === 1 && /spider|Putting|Chipping/i.test(await p.textContent('.appui.sgt')));
   await p.screenshot({ path: OUT + '/11-after-new-test-click-1440x900.png' }); await p.screenshot({ path: OUT + '/11b-test-detail-full.png', fullPage: true });
   ok('test page: no resume / delete / edit controls', (await p.$$('.appui [data-act=sgtresume]:visible, .appui [data-act=sgtdel]:visible')).length === 0);
-  await p.click('.pager a:has-text("Earlier")'); await p.waitForTimeout(300); ok('test prev/next works', /\/test\/t1_3/.test(await hashOf())); await p.goBack(); await p.waitForTimeout(300); ok('browser back returns to the test', /\/test\/tn1_0/.test(await hashOf()));
+  await p.click('.navrow .prev'); await p.waitForTimeout(300); ok('test prev/next works', /\/test\/t1_3/.test(await hashOf())); await p.goBack(); await p.waitForTimeout(300); ok('browser back returns to the test', /\/test\/tn1_0/.test(await hashOf()));
   await p.click('a:text-is("‹ All athletes")'); await p.waitForSelector('.acard'); await p.waitForTimeout(300);
-  ok('opened test is no longer "New" on the list (per item)', !/1 test/.test(await p.textContent(jc + ' .tagp.blue')) && /^New practice$/.test((await p.textContent(jc + ' .tagp.blue')).trim()), await p.textContent(jc + ' .tagp.blue')); // only practice left → "New practice"
-  // tag pill deep link → practice list filtered to the new ones
-  await p.click(jc + ' .tagp.blue a:text-is("practice")'); await p.waitForSelector('.rt.prac'); await p.waitForTimeout(300);
+  await p.click(jc); await p.waitForSelector('.flagrow.blue'); ok('opened test is no longer "New" (per item)', /New practice/.test(await p.textContent('.flagrow.blue')) && !/1 test/.test(await p.textContent('.flagrow.blue')));
+  // practice link → practice list filtered to the new ones
+  await p.click('.flagrow.blue a:text-is("practice")'); await p.waitForSelector('.rt.prac'); await p.waitForTimeout(300);
   ok('"New practice" opens the practice list with just the new ones', /practice\?new=1/.test(await hashOf()) && (await p.$$('.rt.prac tr.clk')).length === 2 && (await p.$$('.rt.prac .tag.new')).length === 2);
   await p.screenshot({ path: OUT + '/06-practice-list-1440x900.png' });
   await p.click('.rt.prac tr.clk a >> nth=0'); await p.waitForSelector('.kv, .tilesm'); await p.waitForTimeout(300);
@@ -244,8 +249,15 @@ const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond
   await q.evaluate(() => document.getElementById('cards').scrollIntoView()); await q.waitForTimeout(200); await q.screenshot({ path: OUT + '/14b-athlete-list-mobile-scrolled-390x844.png' });
   const ov = async (label) => { const o = await q.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); ok('no sideways page scroll on mobile: ' + label, o <= 1, 'overflow ' + o + 'px'); };
   await ov('list');
-  const MR = ['', '/rounds', '/round/r1_29', '/round/r1_29/hole/3', '/stats', '/mygame', '/trends', '/practice', '/practice/p1_lesson', '/plan', '/tests', '/test/t1_2', '/skill/putt'];
-  for (const r of MR) { await q.goto(BASE + '#/a/' + encodeURIComponent(J.uid) + r); await q.waitForTimeout(500); await ov(r || 'overview'); if (r === '/round/r1_29') { await q.screenshot({ path: OUT + '/15-round-page-mobile-390x844.png' }); } }
+  ok('phone: all 10 athletes fit on one 844 px screen', await q.$$eval('.acard', (c) => c.length === 10 && c[9].getBoundingClientRect().bottom <= 844), String(await q.$$eval('.acard', (c) => Math.round(c[9].getBoundingClientRect().bottom))));
+  await q.click('#findbtn'); await q.fill('#q', 'maya'); ok('phone: search opens from the icon', (await q.$$('.acard')).length === 1); await q.click('#findbtn'); ok('phone: closing search shows everyone again', (await q.$$('.acard')).length === 10 && !(await q.isVisible('#q')));
+  await q.click('#sortbtn'); await q.waitForTimeout(150); await q.screenshot({ path: OUT + '/14d-sort-menu-mobile.png' }); await ov('sort menu'); await q.click('#sortmenu [data-v=attention]');
+  const MR = ['', '/rounds', '/round/r1_15', '/round/r1_29', '/round/r1_29/hole/3', '/stats', '/mygame', '/trends', '/practice', '/practice/p1_lesson', '/plan', '/tests', '/test/t1_2', '/skill/putt'];
+  await q.goto(BASE + '#/a/' + encodeURIComponent(J.uid) + '/practice/p1_lesson'); await q.waitForSelector('.tilesm'); await q.waitForTimeout(400); await q.screenshot({ path: OUT + '/16-practice-session-mobile.png' });
+  const hd = await q.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), t = [...document.querySelectorAll('.atabs a')]; return { tabs: r('.atabs').height, title: r('.rhead').top, rows: new Set(t.map((x) => x.offsetTop)).size, cut: t.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent) }; });
+  ok('phone: athlete header is slim – ten sections in two rows, page title in the top third', hd.rows === 2 && hd.tabs < 84 && hd.title < 300 && !hd.cut.length, JSON.stringify(hd));
+  await q.goto(BASE + '#/a/' + encodeURIComponent(J.uid)); await q.waitForSelector('.tilesm'); await q.waitForTimeout(400); await q.screenshot({ path: OUT + '/17-overview-mobile.png' });
+  for (const r of MR) { await q.goto(BASE + '#/a/' + encodeURIComponent(J.uid) + r); await q.waitForTimeout(500); await ov(r || 'overview'); if (r === '/round/r1_15') await q.screenshot({ path: OUT + '/15c-round-nav-mobile.png' }); if (r === '/round/r1_29') { await q.screenshot({ path: OUT + '/15-round-page-mobile-390x844.png' }); } }
   ok('no page errors on mobile', M.errs.length === 0, M.errs.join(' | '));
   // full-length phone-width pages (a desktop-mode 390 px viewport, because full-page capture in touch emulation re-scales the layout)
   const Fm = await mk({ width: 390, height: 844 }, false), f = Fm.page;
