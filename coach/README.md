@@ -54,12 +54,16 @@ Hand-written on the web side (`pages.js` / `app.js`), not generated:
 
 Not ported, on purpose: Bag, Wedges chart, Courses, Settings, PDF/story/backup, Drive/sync, hole data entry, session start/log, any edit or delete.
 
+## Reports (app v354)
+
+`#/a/<id>/reports` (tab after Tests) shows the app's coach report: a month or the last 3 months, three pages for a coach (playing, short game and putting, training), or the first two for a college coach. `#/a/<id>/round/<id>/report` (button on a round) shows the one-page round report. The coach report has the My Game spider and proximity to the pin (30–60, 60–100, 100+ yd). Both come from `lib/reports.js`, copied unchanged from the app: its pages are drawn on screen as SVG and saved as a PDF with `vendor/jspdf.umd.min.js` (loaded only when Save as PDF is clicked). `APPVIEWS.practice.planItems` was added to `lib/appviews.js` and `dev/port/shim.js` for the plan line; `lib/insights.js` is the app's v354 copy. Course rating isn't shared by athletes, so the round report leaves it out here. Test: `dev/coach-test/reports-web.js`.
+
 ## Tests (dev/coach-test)
 
 - `node dev/coach-test/calc.test.js` – maths against the app's own modules, seen model, flag links, skill pages.
 - `node dev/coach-test/run.js <out dir>` – seeded fake Firebase and Playwright (playwright-core, system Chrome). About 90 checks, screenshots into `<out dir>`.
 - `node dev/coach-test/practice-shots.js <out dir>` – screenshots of the Practice tab: full page, each slider page, each card, phone width with an overflow check.
 - `dev/coach-test/explore.js` – scratch helper to screenshot routes (`FULL=1`, `OVER=1`, `GREP=…`).
-- v290 Tiger 5: `lib/sg.js` is the app's v287 engine again (copied unchanged – adds the Tiger 5 and score-only holes). The round page has a Tiger 5 tile and card (`t5Card` in `pages.js`: each rule, how many, the holes linking to their pages). Stats gets the app's Tiger 5 section; it was ported into `lib/appviews.js` by hand (`statsRound` t5 / t5by, the `Tiger 5 per round` row, the `tiger5` category, `stT5Bars`, `stTrend`'s `num` option). Test: `dev/coach-test/tiger5-web.js`.
+- v354: Tiger 5 is gone from the round page, Stats and the reports, and from `lib/sg.js` (the app's v354 copy).
 - v291 My Game › Choose (the app's v288): `lib/mygame.js` copied unchanged again (`pickPeriod`); the picker (`mgPickOf` / `mgPickName` / `mgPickRows` / `mgPickHTML`, the Choose button, the `mgpick*` actions) ported into `lib/appviews.js`; styles in `coach.css`. Test: `dev/coach-test/mygame-pick.js`.
 - v312 Putting tab (the app's v325 Putting page): `lib/putting.js` copied unchanged from the app (v330). `#/a/<id>/putting`, after Dispersion. Read-only; the phone top bar is hidden (`coach.css`). It shares My Game's time frame through `APPVIEWS.putt(who)` – a hand port of the app's `mgPeriodHTML` / `mgPer` / `mgRoundsIn` added to `lib/appviews.js`. Its styles are the app's "v325 Putting analysis" block, scoped under `.appui` by hand at the end of `appui.css`. Tempo (an app beta) is not shown. Test: `dev/coach-test/putting-web.js` (`DESK=1` for a computer).

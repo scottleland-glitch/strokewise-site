@@ -3,7 +3,7 @@
  * (Stats, My Game, Trends, the practice plan, maps, replay, short game test results) come from lib/appviews.js,
  * which is generated from the app's code (dev/port/extract-app.js), so they match the app exactly.
  * Routes (after #/a/<athlete>): overview · rounds · round/<id> · round/<id>/hole/<n> · round/<id>/birdie · stats · mygame · trends ·
- * compare · skill/<k> · practice · practice/<id> · plan · tests · test/<id> · tests/trend
+ * reports · round/<id>/report · compare · skill/<k> · practice · practice/<id> · plan · tests · test/<id> · tests/trend
  */
 (function (root) {
   'use strict';
@@ -85,17 +85,16 @@
       h += '<div class="tilesm">' + tile('Score', '<b>' + S.strokes + '</b> <small>' + (row.full ? par(row.toPar) : row.holes + ' holes') + '</small>', yds ? yds + ' yd' : '') +
         tile('Strokes gained', sgv(S.sgTotal), 'vs ' + E(B.name)) + tile('Putts', S.putts, (S.putts / S.holesDone).toFixed(1) + ' per hole') +
         tile('Greens in regulation', S.girHoles ? Math.round(100 * S.gir / S.girHoles) + '%' : '–', S.gir + ' / ' + S.girHoles) + tile('Fairways hit', S.fwTotal ? Math.round(100 * S.fwHit / S.fwTotal) + '%' : '–', S.fwHit + ' / ' + S.fwTotal) +
-        tile('Penalties', S.penalties, 'strokes') + tile('Tiger 5', SG.tiger5(r, S).n, 'rules broken') + '</div>'; // v290
+        tile('Penalties', S.penalties, 'strokes') + '</div>';
       h += roundVsPractice(c.A, row, S);
       h += withAV(uid, function () { AV.setRound(id);
         var out = '<div class="card"><h3>Scorecard</h3><p class="sub">Hole by hole: par, length, score, strokes gained, putts, greens and fairways. Click a hole for its shots.</p>' + panel(AV.html.scorecard(r, S), 'sc') +
-          '<p><button class="btn sec" data-act="replay" data-v="0">▶ Hole replay</button> <a class="btn sec" href="' + H(uid, 'round/' + encodeURIComponent(id) + '/birdie') + '">Birdie zone</a></p></div>';
+          '<p><button class="btn sec" data-act="replay" data-v="0">▶ Hole replay</button> <a class="btn sec" href="' + H(uid, 'round/' + encodeURIComponent(id) + '/birdie') + '">Birdie zone</a> <a class="btn sec" id="roundreport" href="' + H(uid, 'round/' + encodeURIComponent(id) + '/report') + '">Round report (PDF)</a></p></div>';
         out += '<div class="grid2"><div class="card"><h3>Strokes gained by category</h3><p class="sub">This round, against ' + E(B.name) + '. Plus is better.</p>' + sgTable(S, uid, row) + '</div>' +
           '<div class="card"><h3>Same round, every benchmark</h3><p class="sub">Click a row to use that benchmark on this page.</p>' + cmpTable(r, bl, uid) + '</div></div>';
         out += '<div class="grid2 even"><div class="card"><h3>Round takeaway</h3>' + panel(AV.html.takeaway(r), 'tk') + '</div>' +
           '<div class="col"><div class="card"><h3>Quick view</h3>' + panel(AV.html.quick(S), 'qv') + '<div style="height:10px"></div>' + puttBrk(r) + '</div>' +
           '<div class="card"><h3>Round stats</h3><p class="sub">Click a row for the detail. Rows with a map open it: miss patterns, greens, putt reads, club numbers.</p>' + panel(AV.html.tiles(S) + AV.html.curves(r, bl, S), 'stats') + '</div></div></div>';
-        out += t5Card(uid, id, r, S); // v290
         out += '<div class="card"><h3>By distance</h3><p class="sub">Shots, strokes gained and where the ball finished, by distance from the hole.</p>' + byDist(S) + '</div>';
         return out; });
       h += shotsCard(uid, row, S);
@@ -134,16 +133,6 @@
       SG.BASELINES.forEach(function (b) { var S = SG.summarize(r, b.id);
         h += '<tr class="clk' + (b.id === bl ? ' cur' : '') + '" data-act="setbl" data-v="' + b.id + '" tabindex="0"><td class="l">' + E(b.name) + (b.status === 'estimated' ? '<sup>est</sup>' : '') + '</td>' + ['tee', 'approach', 'short', 'bunker', 'putting'].map(function (k) { return '<td>' + sgv(S.cats[k].sg) + '</td>'; }).join('') + '<td><b>' + sgv(S.sgTotal) + '</b></td></tr>'; });
       return h + '</tbody></table></div><p class="note"><sup>est</sup> estimated benchmark.</p>';
-    }
-    // v290 (Scott): the Tiger 5 – same rules and counting as the app (lib/sg.js tiger5): each rule, how many, the holes (click one for its page)
-    function t5Card(uid, id, r, S) {
-      var T = SG.tiger5(r, S), rid = encodeURIComponent(id);
-      var rows = SG.T5_RULES.map(function (x) { var L = T.by[x.id], na = !T.full && (x.id === 'u150' || x.id === 'easy');
-        return '<tr class="' + (L.length ? 'hit' : 'none') + '"><td class="l">' + E(x.name) + '</td><td>' + (na ? '–' : L.length) + '</td><td class="l t5holes">' +
-          (na ? '<span class="muted">needs shots</span>' : L.map(function (n) { return '<a class="t5h" href="' + H(uid, 'round/' + rid + '/hole/' + n) + '">' + n + '</a>'; }).join('')) + '</td></tr>'; }).join('');
-      return '<div class="card t5card"><div class="cardhead"><div><h3>Tiger 5</h3><p class="sub">Mistakes to keep off the card. Click a hole for its shots.</p></div><b class="t5n' + (T.n ? '' : ' zero') + '">' + T.n + '</b></div>' +
-        '<table class="rt t5"><thead><tr><th class="l">Rule</th><th>Broken</th><th class="l">Holes</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-        '<p class="note">One bad score per hole at most (double, else par-5 bogey, else bogey from inside 150 yd – penalties add nothing); a 3-putt or blown easy save adds on top. Bogey inside 150 = a shot from 150 yd or less still in regulation. Easy save = the shot for par from ' + SG.T5_EASY_YD + ' yd or less (fairway, fringe or light rough) after a missed green, not down in two.</p></div>';
     }
     function byDist(S) {
       var groups = [['Approach', SG.APPR_BUCKETS.map(function (b) { return b.id; })], ['Short game', [SG.SHORT_BUCKET]], ['Bunker', [SG.BUNKER_BUCKET]], ['Putting', ['0-5 ft', '5-15 ft', '15-30 ft', '30+ ft']]];
@@ -404,6 +393,35 @@
     }
     function puaAct(uid, act, v, el) { var ui = puaUI(uid); if (ui) ui.act(act, v, el); }
 
+    // ---------- v352 Reports: the app's own reports (lib/reports.js), drawn on the page and saved as a PDF ----------
+    var RP = { pid: null, college: false }, RPNOW = null, RPT = root.REPORTS;
+    function repLibs() { return { SG: SG, INSIGHTS: root.INSIGHTS, PUTT: root.PUTT, MYGAME: MG, SGTEST: T, DRILLS: root.DRILLS }; }
+    function repX(uid) { var c = ctx(uid), A = c.A; return Object.assign(repLibs(), { who: A.name, bl: benchId(uid, c.P), rounds: c.P.rows.map(function (r) { return r.round; }), logs: logsOf(uid), tests: T.validTests(A.tests || []), plan: null, college: RP.college }); }
+    function planLine(uid) { try { return withAV(uid, function () { return AV.practice.planItems(); }); } catch (e) { return null; } }
+    function repSheets(pages, label) { return '<div class="sheets">' + pages.map(function (P, i) { return '<div class="sheet">' + RPT.svg(P, label + (pages.length > 1 ? ', page ' + (i + 1) : '')) + '</div>'; }).join('') + '</div>'; }
+    function pdfBtn() { return '<button class="btn pri" data-act="reppdf" id="reppdf">Save as PDF</button>'; }
+    function reportsPage(uid) {
+      var X2 = repX(uid), L = RPT.periods(X2), p = L.filter(function (q) { return q.id === RP.pid; })[0] || RPT.defaultPeriod(L), name = ST.athletes[uid].name; if (!p) return empty('Nothing to report yet. The report needs a round, logged practice or a short game test.');
+      if (!RP.college && (p === L[0] || p === L[1] || p.id === '3m')) X2.plan = planLine(uid);
+      var pages = RPT.coach(X2, p), seg = function (act, list, label) { return '<div class="seg" role="group" aria-label="' + label + '">' + list.map(function (o) { return '<button data-act="' + act + '" data-v="' + o[0] + '" class="' + (o[2] ? 'on' : '') + '" aria-pressed="' + o[2] + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
+      RPNOW = { pages: pages, title: name + ' ' + p.name, name: RPT.fileName(RP.college ? 'Player-Report' : 'Coach-Report', name, p.name) };
+      return pageHead('Coach report', RP.college ? 'Two pages of results to send to a college coach. No practice log.' : 'Three pages: playing, short game and putting, then training. The same report the athlete can make in the app.', benchSelect(uid, ctx(uid).P) + pdfBtn()) +
+        '<div class="repbar">' + seg('repper', L.map(function (q) { return [q.id, q.id === '3m' ? q.name : q.name.split(' ')[0], q === p]; }), 'Time frame') + seg('repfor', [['coach', 'For you', !RP.college], ['college', 'For a college coach', RP.college]], 'Who it is for') + '</div>' + repSheets(pages, 'Coach report');
+    }
+    function roundReport(uid, id) {
+      var c = ctx(uid), P = c.P, bl = benchId(uid, P), i = P.rows.map(function (r) { return r.id; }).indexOf(id); if (i < 0) return empty('That round isn’t in this athlete’s shared rounds. <a href="' + H(uid, 'rounds') + '">Back to rounds</a>');
+      var row = P.rows[i], pages = RPT.round(Object.assign(repLibs(), { round: row.round, history: P.rows.slice(i + 1).map(function (r) { return r.round; }), bl: bl, who: c.A.name, recs: planLine(uid) !== null })); mark(uid, id);
+      RPNOW = { pages: pages, title: c.A.name + ' ' + row.course + ' ' + fd(row.t, true), name: SG.reportFileName(row.course, c.A.name, row.date) };
+      return back(uid, 'round/' + encodeURIComponent(id), 'Round') + pageHead('Round report', E(row.course) + ' · ' + fd(row.t, true), benchSelect(uid, P) + pdfBtn()) + repSheets(pages, 'Round report');
+    }
+    function loadPDF() { return new Promise(function (ok, no) { if (root.jspdf) return ok(); var s = document.createElement('script'); s.src = 'vendor/jspdf.umd.min.js'; s.onload = ok; s.onerror = function () { no(new Error('load')); }; document.head.appendChild(s); }); }
+    function repAct(uid, act, v, el) {
+      if (act === 'repper') { RP.pid = v; X.rerender(); return; } if (act === 'repfor') { RP.college = v === 'college'; X.rerender(); return; }
+      var N = RPNOW; if (!N) return; el.disabled = true; el.textContent = 'Making the PDF…'; var done = function () { el.disabled = false; el.textContent = 'Save as PDF'; };
+      loadPDF().then(function () { var doc = new root.jspdf.jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' }); doc.setProperties({ title: N.title, creator: 'Strokewise' }); RPT.pdf(doc, N.pages, SG.pdfSafe);
+        var u = URL.createObjectURL(new Blob([doc.output('arraybuffer')], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = N.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 4000); done(); }, function () { done(); X.toast('Couldn’t load the PDF tool. Check your connection and try again.'); });
+    }
+
     // ---------- routing ----------
     var lastKey = '';
     function render(uid, parts, query) {
@@ -412,7 +430,7 @@
       if (key !== rpKey) rpKey = null; // v278: the replay-from-Dispersion mark lasts only on the round it opened
       if (pendingRp && p === 'round' && !parts[2]) { if (a === pendingRp.rid) { AV.view.replay = pendingRp.hi; AV.view.rpGreen = false; rpKey = key; } pendingRp = null; } // v277
       if (p === 'rounds') return { tab: 'rounds', html: roundsPage(uid) };
-      if (p === 'round') { if (parts[2] === 'hole') return { tab: 'rounds', html: holePage(uid, a, +parts[3] || 1) }; if (parts[2] === 'birdie') return { tab: 'rounds', html: birdiePage(uid, a) }; return { tab: 'rounds', html: roundPage(uid, a, query) }; }
+      if (p === 'round') { if (parts[2] === 'hole') return { tab: 'rounds', html: holePage(uid, a, +parts[3] || 1) }; if (parts[2] === 'report') return { tab: 'rounds', html: roundReport(uid, a) }; if (parts[2] === 'birdie') return { tab: 'rounds', html: birdiePage(uid, a) }; return { tab: 'rounds', html: roundPage(uid, a, query) }; }
       if (p === 'stats') return { tab: 'stats', html: statsPage(uid) };
       if (p === 'mygame') return { tab: 'mygame', html: mygamePage(uid) };
       if (p === 'trends') return { tab: 'trends', html: trendsPage(uid) };
@@ -423,6 +441,7 @@
       if (p === 'practice') return { tab: 'practice', html: parts[1] ? practiceDetail(uid, a) : practicePage(uid, query) };
       if (p === 'plan') return { tab: 'practice', html: planPage(uid) };
       if (p === 'tests') return { tab: 'tests', html: parts[1] === 'trend' ? testTrendPage(uid) : testsPage(uid) };
+      if (p === 'reports') return { tab: 'reports', html: reportsPage(uid) }; // v352
       if (p === 'test') return { tab: 'tests', html: testPage(uid, a) };
       return null;
     }
@@ -443,6 +462,6 @@
     var NAV = { goHole: 1, setbl: 1 }, ALLOWED = {};
     ('info mgperiod mgpick mgpickev mgpickopen mgpickdone mgknow trzoom trwk strange stpick stpickev stpickclr stround stcmp stcat stappb stpmb stcur stpt blminest blminehist tkknow stx map mapscope mapclose pinseg proxb proxlie clubsel heat pmg puttn cmpn cmpkind cmpgrp cmpside bzscope replay rpgreen rpgreenback rpghole rpclose wkoff wkspan wkfull wkclose prfull prclose plweek plbench sgtoggle prplan sgtrow sgttrend sgthub setbl goHole wkday wkdayclose prday prmoredays dspyd dsppin dspplay dspall dspmode dspfac dsptip dspclub dspryd dspsrc dsprplay dspaim dsprpin dsprgrp dspraim dsprev dsprpick dsprrd dsprall trinfo trfs trfsrot puatip puawho puatour puaband').split(' ').forEach(function (k) { ALLOWED[k] = 1; });
     function renderWeb(uid, parts, query) { var r = render(uid, parts, query); if (r && r.html) r.html = webText(r.html); return r; }
-    return { fromDsp: function () { return !!rpKey && rpKey === lastKey; }, render: renderWeb, overlay: overlay, after: after, openDay: openDay, dspAct: dspAct, puaAct: puaAct, RS: RS, PS: PS, SHOTS: SHOTS, withAV: withAV, ALLOWED: ALLOWED, H: H };
+    return { fromDsp: function () { return !!rpKey && rpKey === lastKey; }, render: renderWeb, overlay: overlay, after: after, openDay: openDay, dspAct: dspAct, puaAct: puaAct, repAct: repAct, RS: RS, PS: PS, SHOTS: SHOTS, withAV: withAV, ALLOWED: ALLOWED, H: H };
   };
 })(window);

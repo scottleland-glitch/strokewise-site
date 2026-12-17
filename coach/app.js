@@ -232,7 +232,7 @@
     return '<div class="charts"><div><h3>Score</h3><p class="sub">Lower is better. Dots are rounds (18 holes), the line is the average of the last 3.</p>' + score + '</div><div><h3>Strokes gained</h3><p class="sub">Per 18 holes. Dots are rounds, the line is the average of the last 3. Above the dashed line beats the benchmark.</p>' + sg + '</div></div>' +
       '<h3 style="margin-top:22px">By skill</h3><p class="sub">Strokes gained per 18 holes. Dots are rounds; the line and the number are the average of the last 3 rounds with shots in that skill.</p><div class="minis">' + minis + '</div>';
   }
-  var TABS = [['overview', 'Overview', ''], ['rounds', 'Rounds', 'rounds'], ['stats', 'Stats', 'stats'], ['mygame', 'My Game', 'mygame'], ['trends', 'Trends', 'trends'], ['practice', 'Practice', 'practice'], ['tests', 'Tests', 'tests'], ['dispersion', 'Dispersion', 'dispersion'], ['putting', 'Putting', 'putting']];
+  var TABS = [['overview', 'Overview', ''], ['rounds', 'Rounds', 'rounds'], ['stats', 'Stats', 'stats'], ['mygame', 'My Game', 'mygame'], ['trends', 'Trends', 'trends'], ['practice', 'Practice', 'practice'], ['tests', 'Tests', 'tests'], ['reports', 'Reports', 'reports'], ['dispersion', 'Dispersion', 'dispersion'], ['putting', 'Putting', 'putting']];
   function chrome(uid, tab, s, extra) {
     var A = ST.athletes[uid], order = sorted(sums()).map(function (x) { return x.uid; }), i = order.indexOf(uid), prev = order[i - 1], next = order[i + 1], to = (TABS.filter(function (t) { return t[0] === tab; })[0] || [0, 0, ''])[2];
     return '<div class="crumb"><a href="#/">‹ All athletes</a><span class="sp"></span>' +
@@ -243,10 +243,10 @@
   var pages = null;
   function athletePage(uid, parts, query) {
     var A = ST.athletes[uid], s = sums().filter(function (x) { return x.uid === uid; })[0], R;
-    if (!pages) pages = window.COACHPAGES({ ST: ST, CALC: CALC, CH: CH, E: E, LIBS: LIBS, fd: fd, par: par, sgHTML: sgHTML, hm: hm, seenFor: seenFor, markItem: markItem, detail: function (u) { return CALC.detail(ST.athletes[u], LIBS, { period: 'all', seen: seenFor(u) }); }, trendsHTML: trendsHTML });
+    if (!pages) pages = window.COACHPAGES({ ST: ST, toast: toast, rerender: rerender, CALC: CALC, CH: CH, E: E, LIBS: LIBS, fd: fd, par: par, sgHTML: sgHTML, hm: hm, seenFor: seenFor, markItem: markItem, detail: function (u) { return CALC.detail(ST.athletes[u], LIBS, { period: 'all', seen: seenFor(u) }); }, trendsHTML: trendsHTML });
     try { R = pages.render(uid, parts, query); } catch (e) { if (window.console) console.error(e); $app.innerHTML = '<div class="wrap dash"><p class="msg err">Couldn’t show this page.</p><p><a href="' + H(uid) + '">Back to ' + E(A.name) + '</a></p></div>'; return; }
     if (!R) { location.hash = H(uid); return; }
-    var title = { rounds: 'Rounds', stats: 'Stats', mygame: 'My Game', trends: 'Trends', practice: 'Practice', tests: 'Tests', dispersion: 'Dispersion', putting: 'Putting', overview: 'Overview' }[R.tab] || '';
+    var title = { rounds: 'Rounds', stats: 'Stats', mygame: 'My Game', trends: 'Trends', practice: 'Practice', tests: 'Tests', reports: 'Reports', dispersion: 'Dispersion', putting: 'Putting', overview: 'Overview' }[R.tab] || '';
     document.title = A.name + ' · ' + title + ' – ' + (ST.team.name || 'Coach dashboard') + ' – Strokewise';
     var y = ST.keepY; ST.keepY = null;
     $app.innerHTML = '<div class="wrap dash">' + chrome(uid, R.tab, s) + '<div class="apage" data-uid="' + E(uid) + '">' + R.html + '</div></div>' + pages.overlay(uid) + footer();
@@ -327,6 +327,7 @@
     else if (act === 'showall') { ST.showAll = !ST.showAll; route(); }
     else if (act === 'markall') { markAll(el.getAttribute('data-uid')); route(); }
     else if (act === 'rsort' && pages) { var R = pages.RS; if (R.sort === v) R.dir = -R.dir; else { R.sort = v; R.dir = v === 'course' ? 1 : -1; } rerender(); }
+    else if (/^rep(per|for|pdf)$/.test(act) && uid && pages) pages.repAct(uid, act, v, el); // v352 reports
     else if (act === 'rsplay' && pages) { pages.RS.play = v; rerender(); }
     else if (act === 'prskill' && pages) { pages.PS.skill = v; rerender(); }
     else if (act === 'prnew' && pages) { pages.PS.fresh = false; location.hash = H(uid, 'practice'); rerender(); }
