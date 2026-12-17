@@ -7,7 +7,10 @@
   var LIBS = { SG: window.SG, MYGAME: window.MYGAME, TRENDS: window.TRENDS, SGTEST: window.SGTEST };
   var $app = document.getElementById('app'), $nav = document.getElementById('topnav');
   var LS = { period: 'strokewise.coach.period', mgPeriod: 'strokewise.coach.mgperiod', sort: 'strokewise.coach.sort', seen: 'strokewise.coach.seen.v1', seen2: 'strokewise.coach.seen.v2' };
-  var ST = { team: null, athletes: {}, loaded: false, busy: false, err: '', last: 0, period: lsGet(LS.period) || '3m', mgPeriod: lsGet(LS.mgPeriod) || '', sort: lsGet(LS.sort) || 'latest', q: '', login: { msg: '', err: '', busy: false, reset: false, email: '' }, sums: {}, showAll: false, bl: {} };
+  var ST = { team: null, athletes: {}, loaded: false, busy: false, err: '', last: 0, period: lsGet(LS.period) || '3m', mgPeriod: lsGet(LS.mgPeriod) || '', sort: lsGet(LS.sort) || 'attention', menu: false, find: false, q: '', login: { msg: '', err: '', busy: false, reset: false, email: '' }, sums: {}, showAll: false, bl: {} };
+  // the athlete list's sort menu (Scott, Dec 2026)
+  var SORTS = [['attention', 'Needs attention'], ['round', 'New round'], ['tour', 'New tournament'], ['up', 'Upcoming tournament'], ['best', 'Most improved'], ['quiet', 'Gone quiet'], ['name', 'Name']];
+  if (!SORTS.some(function (o) { return o[0] === ST.sort; })) ST.sort = 'attention'; // a sort saved before the new menu
   if (!CALC.PERIODS.some(function (p) { return p.id === ST.period; })) ST.period = '3m';
   if (ST.mgPeriod && !CALC.PERIODS.some(function (p) { return p.id === ST.mgPeriod; }) && !/^r[1-4]$/.test(ST.mgPeriod)) ST.mgPeriod = '';
   var CUR = '';
@@ -31,26 +34,17 @@
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) === 1 ? 'yesterday' : Math.round(m / 1440) + ' days ago'; }
   function par(n) { return n === 0 ? 'E' : (n > 0 ? '+' : '−') + Math.abs(n); }
   function sgHTML(v, d) { if (v == null) return '<span class="muted">–</span>'; return '<span class="sgv ' + (v > 0.049 ? 'pos' : v < -0.049 ? 'neg' : '') + '">' + CALC.fmtSG(v, d) + '</span>'; }
-  function arrowHTML(tr) { // v253: trendline through the last 10 full rounds – decreasing (green) / increasing (red) / steady
-    if (!tr || !tr.dir) return '<span class="muted" title="Needs 6 full rounds">–</span>';
-    var a = tr.dir === 'better' ? '↓' : tr.dir === 'worse' ? '↑' : '→';
-    return '<span title="Trendline through the last ' + tr.used + ' full rounds: ' + CALC.trendRate(tr) + ' a round"><span class="arrow ' + tr.dir + '">' + a + '</span> <span class="sgv ' + (tr.dir === 'flat' ? '' : tr.dir === 'better' ? 'pos' : 'neg') + '">' + CALC.trendWord(tr) + ' ' + CALC.trendRate(tr) + '</span></span>';
-  }
   function H(uid, rest) { return '#/a/' + encodeURIComponent(uid) + (rest ? '/' + rest : ''); }
   function hm(min) { min = Math.round(min || 0); var h = Math.floor(min / 60), m = min % 60; return h ? h + 'h' + (m ? ' ' + m + 'm' : '') : m + 'm'; }
   // Scott: "New practice" when it's only practice (no count), "New: 1 round, practice" otherwise
   function newLead(f) { return f.parts.length === 1 && f.parts[0].kind === 'practice' ? 'New ' : 'New: '; }
-  // one tag: red / amber / blue / green. Every tag is a link to the thing it is about. A "New" tag links each part (1 test, 2 practice logs) on its own.
-  function tagHTML(f, uid) {
-    if (f.parts) return '<span class="tagp blue">' + newLead(f) + f.parts.map(function (p) { return '<a href="' + H(uid, p.to) + '">' + E(p.text) + '</a>'; }).join(', ') + '</span>';
-    return '<a class="tagp ' + f.tone + '" href="' + H(uid, f.to || '') + '">' + E(f.text) + '</a>'; }
-  function tagsHTML(s, max) { var F = s.flags.slice().sort(function (a, b) { return (b.kind === 'new') - (a.kind === 'new'); }); if (!F.length) return '<a class="tagp green" href="' + H(s.uid) + '">Holding steady</a>';
-    var out = F.slice(0, max || 3).map(function (f) { return tagHTML(f, s.uid); }); if (F.length > (max || 3)) out.push('<a class="tagp more" href="' + H(s.uid) + '">+' + (F.length - (max || 3)) + ' more</a>'); return out.join(''); }
   function flagsHTML(flags, uid) {
     return '<div class="flags">' + flags.map(function (f) { var ic = '<i>' + (f.tone === 'red' ? '!' : f.tone === 'amber' ? '•' : '+') + '</i>';
       if (f.parts) return '<div class="flagrow ' + f.tone + '">' + ic + newLead(f) + f.parts.map(function (p) { return '<a href="' + H(uid, p.to) + '">' + E(p.text) + '</a>'; }).join(', ') + '<span class="sp"></span><button class="linkbtn" data-act="markall" data-uid="' + E(uid) + '">Mark all as seen</button></div>';
       return '<a class="flagrow ' + f.tone + '" href="' + H(uid, f.to || '') + '">' + ic + E(f.text) + '<span class="go">View ›</span></a>'; }).join('') + '</div>'; }
-  function avColor(name) { var hs = 0, id = String(name).toLowerCase(); for (var q = 0; q < id.length; q++) hs = (hs * 7 + id.charCodeAt(q)) % 6007; return ['#7a5ab0', '#3f7fbf', '#d39b2a', '#3f9a63', '#b0505a', '#2f8f8f', '#c0662b'][hs % 7]; }
+  // each athlete's own tile colour: in the order they joined, so no two share one until there are more than 12, and it stays theirs. White text reads on all of them (4.5:1 or better).
+  var TILES = ['#6b4aa3', '#2b66a6', '#85590a', '#2c7446', '#a3404c', '#1f7070', '#a34d1a', '#4a4fb0', '#8f3f86', '#5a6b1e', '#4d6275', '#7a4b3a'];
+  function tileColors(S) { var C = {}; S.slice().sort(function (a, b) { return (a.joined || 0) - (b.joined || 0) || (a.uid < b.uid ? -1 : 1); }).forEach(function (s, i) { C[s.uid] = TILES[i % TILES.length]; }); return C; }
   function periodName(id) { return CALC.PERIODS.filter(function (p) { return p.id === id; })[0].name; }
   function authMsg(e) { var m = String(e && (e.message || e.code) || '');
     return /INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_CREDENTIAL/.test(m) ? 'Email or password doesn’t match.' : /INVALID_EMAIL|MISSING_EMAIL/.test(m) ? 'That email doesn’t look right.' : /MISSING_PASSWORD/.test(m) ? 'Type your password.' :
@@ -128,46 +122,31 @@
   function footer() { return '<footer class="cf"><div class="wrap">Read-only view of what your athletes choose to share. An athlete can stop sharing any time in the app, and then disappears from this list. <a href="../privacy.html">Privacy</a> · <a href="../support.html">Support</a></div></footer>'; }
 
   function sorted(S) {
-    var q = ST.q.trim().toLowerCase(), L = S.filter(function (s) { return !q || s.name.toLowerCase().indexOf(q) >= 0; }), by = {
-      latest: function (a, b) { return b.lastAct - a.lastAct || a.name.localeCompare(b.name); },
-      attention: function (a, b) { return b.attention - a.attention || a.name.localeCompare(b.name); },
-      name: function (a, b) { return a.name.localeCompare(b.name); },
-      last: function (a, b) { return (b.last ? b.last.t : 0) - (a.last ? a.last.t : 0) || a.name.localeCompare(b.name); },
-      sg: function (a, b) { return (b.sg == null ? -99 : b.sg) - (a.sg == null ? -99 : a.sg) || a.name.localeCompare(b.name); },
-      rounds: function (a, b) { return b.n - a.n || a.name.localeCompare(b.name); } };
-    return L.sort(by[ST.sort] || by.latest);
+    var q = ST.q.trim().toLowerCase(); return CALC.sortList(S.filter(function (s) { return !q || s.name.toLowerCase().indexOf(q) >= 0; }), ST.sort);
   }
-  function whenTxt(s) {
-    var l = s.latest; if (!l) return s.joined ? 'Joined ' + ago(s.joined) : 'No activity yet';
-    if (l.kind === 'rounds') { var r = l.row; return 'Round · ' + ago(l.t) + (r ? ', ' + r.strokes + (r.full ? ' (' + par(r.toPar) + ')' : ' · ' + r.holes + ' holes') + (r.sg != null ? ' · SG ' + CALC.fmtSG(r.sg) : '') : ''); }
-    if (l.kind === 'tests') return 'Short game test · ' + ago(l.t);
-    return 'Practice · ' + ago(l.t) + (l.min ? ', ' + l.min + ' min' + (l.focus ? ' ' + String(l.focus).toLowerCase() : '') : '');
+  // one athlete = one solid tile: name, one line for the coach, average score. Everything else is a tap away.
+  function cardHTML(s, color) {
+    var a5 = s.trend && s.trend.a5, note = CALC.noteFor(s, ST.sort), bang = note.kind === 'attention' || note.kind === 'quiet';
+    return '<a class="acard" data-uid="' + E(s.uid) + '" href="' + H(s.uid) + '" style="background:' + color + '"><span class="amain"><span class="nm">' + E(s.name) + '</span>' +
+      '<span class="anote" data-kind="' + note.kind + '">' + (bang ? '<i class="abang" role="img" aria-label="Needs attention">!</i>' : '') + '<span>' + E(note.text) + '</span></span></span>' +
+      '<b class="ascore" aria-label="' + (a5 != null ? 'Average score ' + a5.toFixed(1) : 'No full rounds yet') + '">' + (a5 != null ? a5.toFixed(1) : '–') + '</b></a>';
   }
-  function whenLink(s) { var l = s.latest; if (!l) return H(s.uid); return H(s.uid, (l.kind === 'rounds' ? 'round/' : l.kind === 'tests' ? 'test/' : 'practice/') + encodeURIComponent(l.id)); }
-  function cardHTML(s) {
-    var tr = s.trend, a5 = tr && tr.a5, ar = !tr || !tr.dir ? '' : '<small class="' + (tr.dir === 'better' ? 'cmup' : tr.dir === 'worse' ? 'cmdn' : 'cmflat') + '">' + (tr.dir === 'better' ? '↓' : tr.dir === 'worse' ? '↑' : '→') + ' ' + CALC.trendRate(tr) + '</small>';
-    var hot = needs(s), u = encodeURIComponent(s.uid);
-    return '<article class="acard' + (hot ? ' hot' : '') + '" data-act="open" data-uid="' + E(s.uid) + '">' +
-      '<a class="av" href="#/a/' + u + '" style="background:' + avColor(s.name) + '" aria-hidden="true" tabindex="-1">' + E(String(s.name).charAt(0).toUpperCase()) + '</a>' +
-      '<div class="amain"><div class="aname"><a class="nm" href="#/a/' + u + '">' + E(s.name) + '</a>' + (hot ? '<span class="bang" title="Needs attention" aria-label="Needs attention">!</span>' : '') + '</div>' +
-      '<a class="awhen" href="' + whenLink(s) + '">' + E(whenTxt(s)) + '</a></div>' +
-      '<div class="ascore" title="Average score of the last 5 full rounds; arrow = score trend over the last 10 (strokes a round)">' + (a5 != null ? '<b>' + a5.toFixed(1) + '</b>' + ar : '<b>–</b>') + '<em>AVG (5)</em></div>' +
-      '<div class="atags">' + tagsHTML(s, 3) + '</div></article>';
-  }
+  function ico(d) { return '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
   function listView() {
-    var T = ST.team, S = sums(), rows = sorted(S), n = S.length, hot = S.filter(needs).length, rd = S.reduce(function (t, s) { return t + s.periodRounds; }, 0);
-    var h = '<div class="wrap dash"><div class="head"><div class="t"><span class="eyebrow">Coach dashboard</span><h1>' + E(T.name || 'My team') + '</h1><div class="sub">' + (T.coachName ? 'Coach ' + E(T.coachName) + ' · ' : '') + n + ' athlete' + (n === 1 ? '' : 's') + ' · <span id="upd">' + (ST.busy ? 'Updating…' : ST.err ? E(ST.err) : ST.last ? 'Updated ' + ago(ST.last) : '') + '</span></div></div>' +
-      '<div class="codecard"><div><div class="lab">Team code</div><div class="code">' + E(T.code || '–') + '</div></div><div class="btns"><button class="btn sec sm" data-act="copycode">Invite</button></div></div></div>';
+    var T = ST.team, S = sums(), rows = sorted(S), n = S.length, colors = tileColors(S);
+    var h = '<div class="wrap dash"><div class="lhead"><div><h1>' + E(T.name || 'My team') + '</h1><div class="sub">' + n + ' athlete' + (n === 1 ? '' : 's') + ' · Code <b id="tcode">' + E(T.code || '–') + '</b><span id="upd"' + (ST.busy || ST.err ? '' : ' class="calm"') + '> · ' + (ST.busy ? 'Updating…' : ST.err ? E(ST.err) : ST.last ? 'Updated ' + ago(ST.last) : '') + '</span></div></div>' +
+      '<button class="btn sec sm" data-act="copycode">Invite</button></div>';
     if (!n) {
       h += '<div class="card empty"><h2>No athletes yet</h2><p class="muted">Athletes appear here after their first sync.</p><ol class="flow"><li><b>Send</b> athletes your invite: <b>' + E(T.code) + '</b></li><li><b>They join</b> in the app: Settings, then Connect to a coach.</li><li><b>Rounds arrive</b> on their own.</li></ol><p><button class="btn pri" data-act="copycode">Invite</button> <button class="btn sec" data-act="refresh">Refresh</button></p></div>';
     } else {
-      h += '<div class="bar"><div class="seg" role="group" aria-label="Time frame">' + CALC.PERIODS.map(function (p) { return '<button data-act="period" data-v="' + p.id + '" class="' + (p.id === ST.period ? 'on' : '') + '" aria-pressed="' + (p.id === ST.period) + '">' + p.name + '</button>'; }).join('') + '</div>' +
+      h += '<div class="lbar' + (ST.find || ST.q ? ' find' : '') + '"><div class="sortbox"><button id="sortbtn" data-act="sortmenu" aria-expanded="' + ST.menu + '" aria-controls="sortmenu"><span>' + SORTS.filter(function (o) { return o[0] === ST.sort; })[0][1] + '</span>' + ico('M5 7l4 4 4-4') + '</button>' +
+        (ST.menu ? '<div id="sortmenu" role="group" aria-label="Sort athletes by">' + SORTS.map(function (o) { var on = o[0] === ST.sort, c = S.filter(function (s) { return s.notes && s.notes[o[0]]; }).length;
+          return '<button data-act="sortby" data-v="' + o[0] + '" aria-pressed="' + on + '"' + (on ? ' class="on"' : '') + '><span>' + o[1] + '</span>' + (o[0] === 'name' ? '' : '<em>' + c + '</em>') + '</button>'; }).join('') + '</div>' : '') + '</div>' +
+        '<button class="icobtn" id="findbtn" data-act="find" aria-label="Search athletes" aria-expanded="' + !!(ST.find || ST.q) + '">' + ico('M13.5 8a5.5 5.5 0 1 1-11 0a5.5 5.5 0 0 1 11 0M12.2 12.2L16 16') + '</button>' +
         '<input type="search" id="q" placeholder="Search athletes" aria-label="Search athletes" value="' + E(ST.q) + '">' +
-        '<select id="sort" aria-label="Sort">' + [['latest', 'Latest activity'], ['attention', 'Needs attention first'], ['name', 'Name'], ['last', 'Last round'], ['sg', 'SG per round'], ['rounds', 'Most rounds']].map(function (o) { return '<option value="' + o[0] + '"' + (ST.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-        '<span class="grow"></span><button class="btn sec sm" data-act="csv">CSV</button><button class="btn sec sm" data-act="refresh"' + (ST.busy ? ' disabled' : '') + '>Refresh</button></div>';
-      h += '<div class="sechead"><h2>Latest activity</h2><span class="muted" id="cnt">' + (hot ? hot + ' need attention · ' : '') + rd + ' round' + (rd === 1 ? '' : 's') + ', ' + periodName(ST.period).toLowerCase() + '</span></div>' +
-        '<div class="cards" id="cards">' + (rows.length ? rows.map(cardHTML).join('') : '<div class="card empty"><p class="muted">No athlete matches “' + E(ST.q) + '”.</p></div>') + '</div>' +
-        '<p class="note">AVG (5) is the average score of the last 5 full rounds. The arrow is against the 5 before: <span class="arrow better">↓</span> green is lower (better), <span class="arrow worse">↑</span> red is higher (worse). Click a tag to open what it is about. SG per round is against each athlete’s own benchmark.</p>';
+        '<button class="icobtn" data-act="refresh" aria-label="Refresh"' + (ST.busy ? ' disabled' : '') + '>' + ico('M15 9a6 6 0 1 1-1.8-4.3L15 6.5M15 2.5v4h-4') + '</button><button class="btn sec sm" data-act="csv">CSV</button></div>';
+      h += '<div class="cards" id="cards">' + (rows.length ? rows.map(function (s) { return cardHTML(s, colors[s.uid]); }).join('') : '<p class="muted">No athlete matches “' + E(ST.q) + '”.</p>') + '</div>' +
+        '<p class="note">Score = average of the last 5 full rounds.</p>';
     }
     $app.innerHTML = h + '</div>' + footer();
   }
@@ -235,9 +214,9 @@
   var TABS = [['overview', 'Overview', ''], ['rounds', 'Rounds', 'rounds'], ['stats', 'Stats', 'stats'], ['mygame', 'My Game', 'mygame'], ['trends', 'Trends', 'trends'], ['practice', 'Practice', 'practice'], ['tests', 'Tests', 'tests'], ['reports', 'Reports', 'reports'], ['dispersion', 'Dispersion', 'dispersion'], ['putting', 'Putting', 'putting']];
   function chrome(uid, tab, s, extra) {
     var A = ST.athletes[uid], order = sorted(sums()).map(function (x) { return x.uid; }), i = order.indexOf(uid), prev = order[i - 1], next = order[i + 1], to = (TABS.filter(function (t) { return t[0] === tab; })[0] || [0, 0, ''])[2];
-    return '<div class="crumb"><a href="#/">‹ All athletes</a><span class="sp"></span>' +
-      (prev ? '<a href="' + H(prev, to) + '">‹ ' + E(ST.athletes[prev].name) + '</a>' : '') + (next ? '<a href="' + H(next, to) + '">' + E(ST.athletes[next].name) + ' ›</a>' : '') + '</div>' +
-      '<div class="head"><div class="t"><span class="eyebrow">Athlete</span><h1>' + E(A.name) + (needs(s) ? ' <span class="bang" title="Needs attention">!</span>' : '') + '</h1><div class="sub">Benchmark ' + E(s.blName) + ' · ' + s.n + ' round' + (s.n === 1 ? '' : 's') + ' shared' + (s.last ? ' · last round ' + fd(s.last.t, true) : '') + (s.trend.dir ? ' · score trend ' + arrowHTML(s.trend) : '') + '</div></div>' + (extra || '') + '</div>' +
+    var step = function (u, d) { return u ? '<a href="' + H(u, to) + '" aria-label="' + E(ST.athletes[u].name) + '">' + (d < 0 ? '‹ ' : '') + '<span>' + E(String(ST.athletes[u].name).split(' ')[0]) + '</span>' + (d > 0 ? ' ›' : '') + '</a>' : ''; };
+    return '<div class="navrow"><a class="up" href="#/">‹ All athletes</a><span class="steps">' + step(prev, -1) + step(next, 1) + '</span></div>' +
+      '<div class="head ahead1"><div class="t"><h1>' + E(A.name) + (needs(s) ? ' <span class="bang" title="Needs attention">!</span>' : '') + '</h1><div class="sub"><span>' + E(s.blName) + '</span><span>' + s.n + ' round' + (s.n === 1 ? '' : 's') + '</span>' + (s.last ? '<span>Last ' + fd(s.last.t) + '</span>' : '') + (s.trend.dir ? '<span title="Score trend, last ' + s.trend.used + ' full rounds: ' + CALC.trendWord(s.trend) + '"><span class="arrow ' + s.trend.dir + '">' + (s.trend.dir === 'better' ? '↓' : s.trend.dir === 'worse' ? '↑' : '→') + '</span> ' + CALC.trendRate(s.trend) + '</span>' : '') + '</div></div>' + (extra || '') + '</div>' +
       '<nav class="atabs" aria-label="Athlete sections">' + TABS.map(function (t) { return '<a href="' + H(uid, t[2]) + '" class="' + (t[0] === tab ? 'on' : '') + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('') + '</nav>';
   }
   var pages = null;
@@ -313,13 +292,17 @@
     if (act === 'mgperiod') { ST.mgPeriod = v; lsSet(LS.mgPeriod, v); if (CALC.PERIODS.some(function (p) { return p.id === v; })) { ST.period = v; lsSet(LS.period, v); } }
     avAct(uid, act, v, el);
   }
+  function focusOn(id) { var e = document.getElementById(id); if (e) e.focus(); }
   document.addEventListener('click', function (ev) {
+    if (ST.menu && !ev.target.closest('.sortbox')) { ST.menu = false; var sm = document.getElementById('sortmenu'), sb = document.getElementById('sortbtn'); if (sm) sm.remove(); if (sb) sb.setAttribute('aria-expanded', 'false'); } // a tap anywhere else closes the sort menu
     var row = ev.target.closest('tr.clk[data-href]'); if (row && !ev.target.closest('a, button, select, input, label')) { location.hash = row.getAttribute('data-href'); return; }
     var el = ev.target.closest('[data-act]'); if (!el) return; var act = el.getAttribute('data-act'), v = el.getAttribute('data-v');
     if (el.closest('.appui')) { appClick(ev, el, act, v); return; }
-    if (act === 'open') { if (ev.target.closest('a')) return; location.hash = '#/a/' + encodeURIComponent(el.getAttribute('data-uid')); return; }
     var uid = curUid();
     if (act === 'period') { ST.period = v; lsSet(LS.period, v); route(); }
+    else if (act === 'sortmenu') { ST.menu = !ST.menu; listView(); focusOn('sortbtn'); }
+    else if (act === 'sortby') { ST.sort = v; ST.menu = false; lsSet(LS.sort, v); listView(); focusOn('sortbtn'); }
+    else if (act === 'find') { ST.find = !(ST.find || ST.q); if (!ST.find) ST.q = ''; listView(); focusOn(ST.find ? 'q' : 'findbtn'); }
     else if (act === 'copycode') copy(copyTxt(), 'Invite copied');
     else if (act === 'refresh') pull();
     else if (act === 'reload') start();
@@ -339,10 +322,10 @@
     else if (act === 'forgot') { ST.login.reset = true; ST.login.err = ''; ST.login.msg = ''; ST.login.email = (document.getElementById('em') || {}).value || ST.login.email; route(); }
     else if (act === 'back') { ST.login.reset = false; ST.login.err = ''; ST.login.msg = ''; ST.login.email = (document.getElementById('em') || {}).value || ST.login.email; route(); }
   });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('.acard[data-act=open]')) { location.hash = '#/a/' + encodeURIComponent(ev.target.getAttribute('data-uid')); } });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && ST.menu) { ST.menu = false; listView(); focusOn('sortbtn'); } });
   document.addEventListener('input', function (ev) { if (ev.target.id === 'q') { ST.q = ev.target.value; var pos = ev.target.selectionStart; listView(); var q = document.getElementById('q'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} } } });
   document.addEventListener('change', function (ev) {
-    var t = ev.target; if (t.id === 'sort') { ST.sort = t.value; lsSet(LS.sort, ST.sort); route(); return; }
+    var t = ev.target;
     var uid = curUid(); if (!uid || !pages) return;
     if (t.getAttribute('data-sel') === 'bench') { ST.bl[uid] = t.value; rerender(); return; }
     if (t.closest && t.closest('.appui')) { var f = t.getAttribute('data-f'), AV = window.APPVIEWS;
