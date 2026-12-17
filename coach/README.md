@@ -1,6 +1,6 @@
 # Coach dashboard (strokewise.app/coach/)
 
-Static, no build step. A coach signs in with the email + password of the coach account made in the StrokeWise app and sees the athletes on their team. Read-only.
+Static, no build step. A coach signs in with email + password and sees the athletes on their team. The account can be made here (`#/new`) or in the app: both write the same records (`/teams/<id>/info`, `/codes/<CODE>`, `/coaches/<uid>`), so it is one account. Free for coaches. Athletes' data is read only.
 
 - `index.html`, `coach.css` – page shell and styles (same look as the marketing site). v276: every css / js link carries `?v=<version>` so phones load new files right after an update – bump it with each release.
 - `config.js` – Firebase web key + database URL (both public, same as the app's `config.js`) and the athlete invite link base.
@@ -9,7 +9,7 @@ Static, no build step. A coach signs in with the email + password of the coach a
 - `charts.js`, `app.js` – SVG charts and the screens (hash routes `#/` and `#/a/<athlete id>`).
 - `lib/` – `sg.js`, `mygame.js`, `trends.js`, `shortgame.js` and the rest copied unchanged from the app repo (golf-shot-tracker v232, 612eb34). Re-copy them when the app's maths changes.
 
-Data read: `/coaches/<uid>`, `/teams/<id>/info`, `/teams/<id>/members`, `/data/<athlete uid>`. Nothing is written.
+Data read: `/coaches/<uid>`, `/teams/<id>/info`, `/teams/<id>/members`, `/data/<athlete uid>`. Written: only the coach's own team, code and coach record, on create team and delete account (`#/account`).
 
 ## Trends looks back only (v345)
 

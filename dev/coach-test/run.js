@@ -266,6 +266,33 @@ const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond
   await f.goto(BASE + '#/a/' + encodeURIComponent(J.uid) + '/round/r1_29'); await f.waitForSelector('.scard'); await f.waitForTimeout(500); await f.screenshot({ path: OUT + '/15b-round-page-mobile-full.png', fullPage: true });
   ok('no sideways scroll at 390 px (desktop-mode check)', (await f.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
   ok('no page errors in full-length phone pages', Fm.errs.length === 0, Fm.errs.join(' | '));
+  // ---------- website sign-up, account page (Scott, Dec 2026) ----------
+  const N = await mk({ width: 390, height: 844 }), g = N.page, go = async () => { await g.click('form button[type=submit]'); await g.waitForTimeout(700); }, tx = () => g.textContent('#app');
+  await g.goto(BASE); await g.click('#newlink'); await g.waitForSelector('#tname'); await g.waitForTimeout(300); await g.screenshot({ path: OUT + '/18-signup-mobile.png', fullPage: true });
+  await go(); ok('sign-up asks for name and team', /Add your name and a team name/.test(await tx()));
+  await g.fill('#cname', 'Pat Lee'); await g.fill('#tname', 'Truckee Juniors'); await g.fill('#em', 'pat@example.com'); await g.fill('#pw', 'short'); await go(); ok('sign-up: short password refused, the rest is kept', /at least 8/.test(await g.textContent('.msg.err')) && (await g.inputValue('#tname')) === 'Truckee Juniors');
+  await g.fill('#em', S.coach.email); await g.fill('#pw', 'longenough1'); await go(); ok('sign-up with an app coach email says to sign in', /already has a coach account/.test(await g.textContent('.msg.err')));
+  await g.fill('#em', 'pat@example.com'); await g.fill('#pw', 'longenough1'); await go(); await g.waitForSelector('#tcode'); const code = await g.textContent('#tcode'); await g.screenshot({ path: OUT + '/19-new-team-mobile.png' });
+  ok('sign-up opens the new team with its code', /^[A-Z0-9]{3}-[A-Z0-9]{3}$/.test(code) && /Truckee Juniors/.test(await tx()) && /No athletes yet/.test(await tx()), code);
+  // the real app code (sync.js) against the same stand-in: one account, both ways
+  const APPSYNC = process.env.APP_SYNC; if (APPSYNC) {
+    const map = (u) => u.replace('https://identitytoolkit.googleapis.com/v1', 'http://127.0.0.1:' + FAKE + '/auth').replace('https://securetoken.googleapis.com/v1', 'http://127.0.0.1:' + FAKE + '/token');
+    const mkApp = () => { const m = {}; return require(APPSYNC).create({ fetch: (u, o) => fetch(map(String(u)), o), storage: { getItem: (k) => m[k] || null, setItem: (k, v) => { m[k] = v; }, removeItem: (k) => { delete m[k]; } }, cfg: { firebaseKey: 'k', db: 'http://127.0.0.1:' + FAKE + '/db' } }); };
+    const c = await mkApp().coachSignIn('pat@example.com', 'longenough1'); ok('APP: a coach made on the website signs in on the phone and gets the same team', c.code === code && c.teamName === 'Truckee Juniors', JSON.stringify([c.code, c.teamName]));
+    const T = await mkApp().lookup('Sam', code); ok('APP: an athlete finds the website team by its code', T && T.name === 'Truckee Juniors' && T.coachName === 'Pat Lee', JSON.stringify(T));
+  }
+  await g.click('.acctlink'); await g.waitForSelector('#pwform'); await g.waitForTimeout(200); await g.screenshot({ path: OUT + '/20-account-mobile.png', fullPage: true });
+  await g.fill('#pwcur', 'wrongwrong'); await g.fill('#pwnew', 'evenlonger22'); await go(); ok('change password needs the current one', /current password doesn’t match/.test(await tx()));
+  await g.fill('#pwcur', 'longenough1'); await g.fill('#pwnew', 'evenlonger22'); await go(); ok('password changed', /Password changed/.test(await tx()));
+  await g.reload(); await g.waitForSelector('#pwform'); ok('still signed in after the change', /pat@example.com/.test(await tx()));
+  await g.click('[data-act=delask]'); await g.fill('#pwdel', 'longenough1'); await g.click('#delform button[type=submit]'); await g.waitForTimeout(600); ok('delete needs the right password', /password doesn’t match/.test(await tx()));
+  await g.fill('#pwdel', 'evenlonger22'); await g.click('#delform button[type=submit]'); await g.waitForSelector('#loginform'); const gone = await (await fetch('http://127.0.0.1:' + FAKE + '/db/codes/' + code + '.json?auth=' + (await (await fetch('http://127.0.0.1:' + FAKE + '/auth/accounts:signInWithPassword?key=k', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: S.coach.email, password: S.coach.pw }) })).json()).idToken)).json();
+  ok('account deleted: team code gone, signed out', gone === null && /are deleted/.test(await tx()));
+  // the team step fails → the site asks for the team, with what was typed
+  let cut = true; await g.route('https://pin-high-live-default-rtdb.firebaseio.com/teams/**', (r) => cut && r.request().method() === 'PUT' ? r.abort() : r.fallback());
+  await g.goto(BASE + '#/new'); await g.reload(); await g.waitForSelector('#tname'); await g.fill('#cname', 'Kit Ray'); await g.fill('#tname', 'Tahoe Golf'); await g.fill('#em', 'kit@example.com'); await g.fill('#pw', 'longenough1'); await go(); await g.waitForSelector('#teamform');
+  ok('connection drops after sign-up: team form with the names kept', (await g.inputValue('#tname')) === 'Tahoe Golf' && /No connection/.test(await tx())); cut = false; await go(); await g.waitForSelector('#tcode'); ok('second try makes the team', /Tahoe Golf/.test(await tx()));
+  ok('no page errors in sign-up and account', N.errs.length === 0, N.errs.join(' | ')); ok('no sideways scroll on the new pages', (await g.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
   await b.close(); srv.close(); web.kill();
   const bad2 = checks.filter((c) => !c[1]); console.log(checks.length - bad2.length + '/' + checks.length + ' checks passed'); process.exit(bad2.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

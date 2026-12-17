@@ -44,6 +44,11 @@ input:focus, select:focus { outline: none; border-color: var(--green2); box-shad
 .signin .alt { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 14.5px; }
 .newcoach { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14.5px; color: var(--soft); }
 
+label small { font-weight: 500; color: var(--soft); margin-left: 4px; } .fine { font-size: 13px; color: var(--soft); line-height: 1.45; margin: 12px 0 0; }
+.signin.solo { max-width: 440px; margin: 24px auto 0; } .newcoach a { color: var(--green2); font-weight: 600; }
+.acct { max-width: 640px; } .acct .card { margin-bottom: 12px; } .acct .card h3 { margin: 0 0 12px; } .acct .card .muted { margin: 0 0 14px; font-size: 14.5px; }
+.btn.danger { background: #a5281b; color: #fff; }
+
 /* dashboard */
 .dash { padding-top: 24px; padding-bottom: 80px; }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 24px; margin-bottom: 20px; }
@@ -145,7 +150,7 @@ footer.cf { border-top: 1px solid var(--line); padding: 22px 0 36px; font-size: 
 }
 @media (max-width: 760px) {
   .wrap { padding: 0 14px; } .nav { height: 52px; } .brand { font-size: 21px; } .brand img { width: 28px; height: 28px; } .navtag { display: none; }
-  #topnav .who { display: none; }
+  .login .wrap { padding-top: 20px; gap: 28px; } .login .signin { order: -1; padding: 20px; } .login h1 { font-size: 28px; }
   .tr.th { display: none; }
   .tr { grid-template-columns: repeat(4, 1fr); gap: 6px 10px; padding: 14px 16px; }
   .tr .c.name { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
