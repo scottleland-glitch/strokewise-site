@@ -7,7 +7,7 @@
   var LIBS = { SG: window.SG, MYGAME: window.MYGAME, TRENDS: window.TRENDS, SGTEST: window.SGTEST };
   var $app = document.getElementById('app'), $nav = document.getElementById('topnav');
   var LS = { period: 'strokewise.coach.period', mgPeriod: 'strokewise.coach.mgperiod', sort: 'strokewise.coach.sort', seen: 'strokewise.coach.seen.v1', seen2: 'strokewise.coach.seen.v2' };
-  var ST = { team: null, athletes: {}, loaded: false, busy: false, err: '', last: 0, period: lsGet(LS.period) || '3m', mgPeriod: lsGet(LS.mgPeriod) || '', sort: lsGet(LS.sort) || 'attention', menu: false, find: false, q: '', login: { msg: '', err: '', busy: false, reset: false, email: '' }, sums: {}, showAll: false, bl: {} };
+  var ST = { team: null, athletes: {}, loaded: false, busy: false, err: '', last: 0, period: lsGet(LS.period) || '3m', mgPeriod: lsGet(LS.mgPeriod) || '', sort: lsGet(LS.sort) || 'attention', menu: false, find: false, q: '', login: { msg: '', err: '', busy: false, reset: false, email: '' }, team1: {}, acct: {}, sums: {}, showAll: false, bl: {} };
   // the athlete list's sort menu (Scott, Dec 2026)
   var SORTS = [['attention', 'Needs attention'], ['round', 'New round'], ['tour', 'New tournament'], ['up', 'Upcoming tournament'], ['best', 'Most improved'], ['quiet', 'Gone quiet'], ['name', 'Name']];
   if (!SORTS.some(function (o) { return o[0] === ST.sort; })) ST.sort = 'attention'; // a sort saved before the new menu
@@ -47,7 +47,7 @@
   function tileColors(S) { var C = {}; S.slice().sort(function (a, b) { return (a.joined || 0) - (b.joined || 0) || (a.uid < b.uid ? -1 : 1); }).forEach(function (s, i) { C[s.uid] = TILES[i % TILES.length]; }); return C; }
   function periodName(id) { return CALC.PERIODS.filter(function (p) { return p.id === id; })[0].name; }
   function authMsg(e) { var m = String(e && (e.message || e.code) || '');
-    return /INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_CREDENTIAL/.test(m) ? 'Email or password doesn’t match.' : /INVALID_EMAIL|MISSING_EMAIL/.test(m) ? 'That email doesn’t look right.' : /MISSING_PASSWORD/.test(m) ? 'Type your password.' :
+    return /INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_CREDENTIAL/.test(m) ? 'Email or password doesn’t match.' : /INVALID_EMAIL|MISSING_EMAIL/.test(m) ? 'That email doesn’t look right.' : /MISSING_PASSWORD/.test(m) ? 'Type your password.' : /EMAIL_EXISTS/.test(m) ? 'That email already has a coach account. Sign in instead, with the same password as in the app.' : /WEAK_PASSWORD|PASSWORD_DOES_NOT_MEET/.test(m) ? 'Pick a longer password, at least 8 characters.' :
       /TOO_MANY/.test(m) ? 'Too many tries. Wait a few minutes and try again.' : /USER_DISABLED/.test(m) ? 'This account is disabled.' : e && e.code === 'offline' ? 'No connection. Try again with a signal.' : /API_KEY|referer|REFERER/i.test(m) ? 'Sign-in isn’t set up for this address yet.' : 'Something went wrong: ' + m; }
 
   // ---------- local copy of the athletes (IndexedDB), so a return visit shows data straight away ----------
@@ -86,12 +86,13 @@
   // ---------- views ----------
   function setNav() {
     var s = API.session();
-    $nav.innerHTML = s ? '<span class="who" title="' + E(s.email) + '">' + E(s.email) + '</span><button class="btn sec sm" data-act="out">Sign out</button>' : '<a href="../">Home</a>';
+    $nav.innerHTML = s ? '<a class="acctlink" href="#/account" title="' + E(s.email) + '">Account</a><button class="btn sec sm" data-act="out">Sign out</button>' : '<a href="../">Home</a>';
   }
   function route() {
     setNav();
     if (!API.session()) { document.title = 'Coach sign in – Strokewise'; return loginView(); }
     if (!ST.loaded) { document.title = 'Coach dashboard – Strokewise'; $app.innerHTML = '<div class="wrap dash"><div class="skel" style="height:90px"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; return; }
+    if (location.hash === '#/account') return accountView();
     if (ST.team === false) return noTeamView();
     var m = /^#\/a\/([^/?]+)(?:\/([^?]*))?(?:\?(.*))?$/.exec(location.hash || '');
     if (m && ST.athletes[decodeURIComponent(m[1])]) { var uid = decodeURIComponent(m[1]), parts = (m[2] || '').split('/').filter(Boolean);
@@ -99,24 +100,39 @@
     document.title = (ST.team ? ST.team.name + ' – ' : '') + 'Coach dashboard – Strokewise';
     return listView();
   }
+  function field(id, label, type, val, extra) { return '<label for="' + id + '">' + label + '</label><input type="' + type + '" id="' + id + '" value="' + E(val || '') + '" ' + (extra || '') + ' required>'; }
+  function msgs(o) { return (o.err ? '<p class="msg err" role="alert">' + E(o.err) + '</p>' : '') + (o.msg ? '<p class="msg ok" role="status">' + E(o.msg) + '</p>' : ''); }
+  function teamFields(o) { return field('cname', 'Your name', 'text', o.name, 'autocomplete="name" maxlength="60" placeholder="Coach Rivera"') + field('tname', 'Team name', 'text', o.team, 'autocomplete="organization" maxlength="60" placeholder="Lakeridge High Golf"'); }
   function loginView() {
-    var L = ST.login;
+    var L = ST.login, nu = location.hash === '#/new' && !L.reset; document.title = (nu ? 'Create a coach account' : 'Coach sign in') + ' – Strokewise';
     $app.innerHTML = '<div class="login"><div class="wrap"><div>' +
       '<span class="eyebrow">For coaches</span><h1>Every athlete’s game, <em style="font-style:normal;color:var(--green)">in one place.</em></h1>' +
-      '<p class="lede">Sign in to see your whole team: strokes gained, rounds, trends and short game tests.</p>' +
-      '<ol class="flow"><li><b>Set up</b> your team in the Strokewise app and share your team code.</li><li><b>Athletes join</b> from their phones. Their rounds arrive on their own.</li><li><b>Sign in here</b> with the same email and password.</li></ol></div>' +
-      '<form class="card signin" id="loginform" novalidate><h2>' + (L.reset ? 'Reset your password' : 'Coach sign in') + '</h2>' +
-      (L.err ? '<p class="msg err" role="alert">' + E(L.err) + '</p>' : '') + (L.msg ? '<p class="msg ok" role="status">' + E(L.msg) + '</p>' : '') +
-      '<label for="em">Email</label><input type="email" id="em" autocomplete="username" inputmode="email" value="' + E(L.email) + '" required>' +
-      (L.reset ? '' : '<label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required>') +
-      '<button class="btn pri" type="submit"' + (L.busy ? ' disabled' : '') + '>' + (L.busy ? 'One moment…' : L.reset ? 'Send reset link' : 'Sign in') + '</button>' +
-      '<div class="alt">' + (L.reset ? '<button type="button" class="linkbtn" data-act="back">Back to sign in</button>' : '<button type="button" class="linkbtn" data-act="forgot">Forgot password?</button>') + '</div>' +
-      '<p class="newcoach">New coach? Create your team in the Strokewise app (Settings, then “I’m a coach”). Then sign in here with the same email and password.</p></form></div></div>';
-    var em = document.getElementById('em'); if (em && !em.value) em.focus(); else { var pw = document.getElementById('pw'); if (pw) pw.focus(); }
+      '<p class="lede">See your whole team: strokes gained, rounds, trends and short game tests. Free for coaches.</p>' +
+      '<ol class="flow"><li><b>Create</b> your coach account here or in the Strokewise app. It’s the same account in both.</li><li><b>Send</b> athletes your team code.</li><li><b>They join</b> in the app, and their rounds arrive on their own.</li></ol></div>' +
+      '<form class="card signin" id="loginform" novalidate><h2>' + (L.reset ? 'Reset your password' : nu ? 'Create your coach account' : 'Coach sign in') + '</h2>' + msgs(L) +
+      (nu ? teamFields(L) : '') + field('em', 'Email', 'email', L.email, 'autocomplete="username" inputmode="email"') +
+      (L.reset ? '' : field('pw', nu ? 'Password <small>at least 8 characters</small>' : 'Password', 'password', '', 'autocomplete="' + (nu ? 'new' : 'current') + '-password"')) +
+      '<button class="btn pri" type="submit"' + (L.busy ? ' disabled' : '') + '>' + (L.busy ? 'One moment…' : L.reset ? 'Send reset link' : nu ? 'Create account' : 'Sign in') + '</button>' +
+      (nu ? '<p class="fine">By creating an account you agree to how we handle data in our <a href="../privacy.html">privacy policy</a>.</p>' : '<div class="alt">' + (L.reset ? '<button type="button" class="linkbtn" data-act="back">Back to sign in</button>' : '<button type="button" class="linkbtn" data-act="forgot">Forgot password?</button>') + '</div>') +
+      '<p class="newcoach">' + (nu ? 'Already coach in the app, or have an account? <a href="#/">Sign in</a>' : 'New coach? <a href="#/new" id="newlink">Create a free account</a>') + '</p></form></div></div>';
+    var f = [].slice.call(document.querySelectorAll('#loginform input')), e = f.filter(function (x) { return !x.value; })[0]; if (e) e.focus();
   }
+  // signed in, but no team yet (the team step failed, or the team was deleted)
   function noTeamView() {
-    document.title = 'Coach dashboard – Strokewise';
-    $app.innerHTML = '<div class="wrap dash"><div class="card empty"><h2>No team on this account yet</h2><p class="muted">Create your team in the Strokewise app, then come back and refresh this page.</p><p><button class="btn pri" data-act="reload">Refresh</button></p></div></div>';
+    var o = ST.team1; document.title = 'Create your team – Strokewise';
+    $app.innerHTML = '<div class="wrap dash"><form class="card signin solo" id="teamform" novalidate><h2>Create your team</h2><p class="muted">Your account is ready. Name your team to get a team code.</p>' + msgs(o) + teamFields(o) +
+      '<button class="btn pri" type="submit"' + (o.busy ? ' disabled' : '') + '>' + (o.busy ? 'One moment…' : 'Create team') + '</button></form></div>';
+  }
+  function accountView() {
+    var o = ST.acct, T = ST.team || {}, s = API.session(); document.title = 'Account – Strokewise';
+    $app.innerHTML = '<div class="wrap dash acct"><div class="navrow"><a class="up" href="#/">‹ All athletes</a></div><div class="head ahead1"><div class="t"><h1>Account</h1></div></div>' + msgs(o) +
+      '<div class="card"><dl class="kv"><dt>Email</dt><dd>' + E(s.email) + '</dd>' + (T.team ? '<dt>Name</dt><dd>' + E(T.coachName || '–') + '</dd><dt>Team</dt><dd>' + E(T.name) + '</dd><dt>Code</dt><dd><b>' + E(T.code) + '</b></dd>' : '') + '</dl>' +
+      '<p class="fine">To coach on your phone, open the Strokewise app, go to Settings, then “I’m a coach”, and sign in with this email and password. Your team and athletes are already there.</p></div>' +
+      '<form class="card" id="pwform" novalidate><h3>Change password</h3><input type="email" autocomplete="username" value="' + E(s.email) + '" hidden>' + field('pwcur', 'Current password', 'password', '', 'autocomplete="current-password"') + field('pwnew', 'New password <small>at least 8 characters</small>', 'password', '', 'autocomplete="new-password"') +
+      '<button class="btn sec sm" type="submit"' + (o.busy ? ' disabled' : '') + '>Change password</button><p class="fine">This also changes it for the app. You may need to sign in again there.</p></form>' +
+      '<div class="card"><h3>Delete account</h3><p class="muted">Deletes your team, its code and your sign-in, here and in the app. Your athletes keep their rounds on their phones. This can’t be undone.</p>' +
+      (o.del ? '<form id="delform" novalidate><input type="email" autocomplete="username" value="' + E(s.email) + '" hidden>' + field('pwdel', 'Type your password to delete the account', 'password', '', 'autocomplete="current-password"') + '<button class="btn danger sm" type="submit"' + (o.busy ? ' disabled' : '') + '>' + (o.busy ? 'Deleting…' : 'Delete account and team') + '</button> <button type="button" class="btn sec sm" data-act="delno">Keep account</button></form>'
+        : '<button class="btn sec sm" data-act="delask">Delete account…</button>') + '</div></div>' + footer();
   }
   function copyTxt() { var T = ST.team; return 'Join ' + (T.name || 'my team') + ' on Strokewise so I can see your rounds: ' + (CFG.inviteBase || '') + encodeURIComponent(T.code) + ' (or open the app, go to Settings, Connect to a coach, and enter ' + T.code + ').'; }
   function footer() { return '<footer class="cf"><div class="wrap">Read-only view of what your athletes choose to share. An athlete can stop sharing any time in the app, and then disappears from this list. <a href="../privacy.html">Privacy</a> · <a href="../support.html">Support</a></div></footer>'; }
@@ -319,6 +335,8 @@
     else if (act === 'setbl' && uid) { ST.bl[uid] = v; rerender(); }
     else if (act === 'replay' && uid && pages) { ev.preventDefault(); avAct(uid, act, v, el); }
     else if (act === 'out') { var k = cacheKey(); API.signOut(); if (k) idbSet(k, null); ST.team = null; ST.athletes = {}; ST.sums = {}; ST.loaded = false; ST.login = { msg: 'You’re signed out.', err: '', busy: false, reset: false, email: '' }; location.hash = ''; route(); }
+    else if (act === 'delask') { ST.acct = { del: true }; accountView(); focusOn('pwdel'); }
+    else if (act === 'delno') { ST.acct = {}; accountView(); }
     else if (act === 'forgot') { ST.login.reset = true; ST.login.err = ''; ST.login.msg = ''; ST.login.email = (document.getElementById('em') || {}).value || ST.login.email; route(); }
     else if (act === 'back') { ST.login.reset = false; ST.login.err = ''; ST.login.msg = ''; ST.login.email = (document.getElementById('em') || {}).value || ST.login.email; route(); }
   });
@@ -334,18 +352,30 @@
   });
   document.addEventListener('input', function (ev) { if (ev.target.id === 'bzslider' && pages && curUid()) pages.withAV(curUid(), function () { window.APPVIEWS.data.bzUpdate(+ev.target.value); }); });
   document.addEventListener('submit', function (ev) {
-    if (ev.target.id !== 'loginform') return; ev.preventDefault();
+    var id = ev.target.id, gv = function (x) { var e = document.getElementById(x); return e ? e.value : ''; }; if (!/^(login|team|pw|del)form$/.test(id)) return; ev.preventDefault();
+    if (id === 'teamform') { var o = ST.team1 = { name: gv('cname').trim(), team: gv('tname').trim() }; if (!o.name || !o.team) { o.err = 'Add your name and a team name.'; route(); return; }
+      o.busy = true; route(); API.makeTeam(o.team, o.name).then(function () { ST.team1 = {}; start(); }, function (e) { o.busy = false; o.err = authMsg(e); route(); }); return; }
+    if (id === 'pwform') { var cur = gv('pwcur'), nw = gv('pwnew'); if (!cur || nw.length < 8) { ST.acct = { err: !cur ? 'Type your current password.' : 'Pick a longer password, at least 8 characters.' }; accountView(); return; }
+      ST.acct = { busy: true }; accountView(); API.changePassword(cur, nw).then(function () { ST.acct = { msg: 'Password changed.' }; route(); }, function (e) { ST.acct = { err: /INVALID_(LOGIN|PASSWORD)/.test(e.message) ? 'Your current password doesn’t match.' : authMsg(e) }; route(); }); return; }
+    if (id === 'delform') { var dp = gv('pwdel'), ck = cacheKey(); if (!dp) { ST.acct = { del: true, err: 'Type your password.' }; accountView(); return; }
+      ST.acct = { del: true, busy: true }; accountView(); API.deleteAccount(dp).then(function () { if (ck) idbSet(ck, null); ST.acct = {}; ST.team = null; ST.athletes = {}; ST.sums = {}; ST.loaded = false; ST.login = { msg: 'Your coach account and team are deleted.', err: '', busy: false, reset: false, email: '' }; location.hash = '#/'; route(); },
+        function (e) { ST.acct = { del: true, err: /INVALID_(LOGIN|PASSWORD)/.test(e.message) ? 'That password doesn’t match.' : authMsg(e) }; route(); }); return; }
     var L = ST.login, em = (document.getElementById('em').value || '').trim(), pwEl = document.getElementById('pw'), pw = pwEl ? pwEl.value : ''; L.email = em; L.err = ''; L.msg = '';
+    var nu = location.hash === '#/new' && !L.reset; if (nu) { L.name = gv('cname').trim(); L.team = gv('tname').trim(); if (!L.name || !L.team) { L.err = 'Add your name and a team name.'; route(); return; } }
     if (!em) { L.err = 'Type your email.'; route(); return; }
     if (L.reset) { L.busy = true; route(); API.reset(em).then(function () { L.busy = false; L.reset = false; L.msg = 'If that email has a coach account, a link to set a new password is on its way.'; route(); }, function (e) { L.busy = false; L.err = authMsg(e); route(); }); return; }
     if (!pw) { L.err = 'Type your password.'; route(); return; }
+    if (nu && pw.length < 8) { L.err = 'Pick a longer password, at least 8 characters.'; route(); return; }
     L.busy = true; route();
+    if (nu) { API.signUp(em, pw).then(function () { ST.team1 = { name: L.name, team: L.team }; ST.athletes = {}; ST.sums = {}; ST.last = 0; ST.loaded = false;
+        return API.makeTeam(L.team, L.name).then(function () { ST.team1 = {}; }, function (e) { ST.team1.err = authMsg(e); }); })
+      .then(function () { ST.login = { msg: '', err: '', busy: false, reset: false, email: '' }; history.replaceState(null, '', '#/'); start(); }, function (e) { L.busy = false; L.err = authMsg(e); route(); }); return; }
     API.signIn(em, pw).then(function () { L.busy = false; L.email = ''; ST.loaded = false; start(); }, function (e) { L.busy = false; L.err = authMsg(e); route(); });
   });
-  window.addEventListener('hashchange', function () { ST.keepY = null; route(); if (!ST.keepY) window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', function () { ST.keepY = null; ST.login.err = ''; ST.login.reset = false; if (!ST.acct.busy) ST.acct = {}; route(); if (!ST.keepY) window.scrollTo(0, 0); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && API.session() && ST.team && Date.now() - ST.last > 60000) pull(true); });
-  setInterval(function () { if (document.visibilityState === 'visible' && API.session() && ST.team) { pull(true); var u = document.getElementById('upd'); if (u && ST.last) u.textContent = 'Updated ' + ago(ST.last); } }, 120000);
-  setInterval(function () { var u = document.getElementById('upd'); if (u && ST.last && !ST.busy && !ST.err) u.textContent = 'Updated ' + ago(ST.last); }, 30000);
+  setInterval(function () { if (document.visibilityState === 'visible' && API.session() && ST.team) { pull(true); var u = document.getElementById('upd'); if (u && ST.last) u.textContent = ' · Updated ' + ago(ST.last); } }, 120000);
+  setInterval(function () { var u = document.getElementById('upd'); if (u && ST.last && !ST.busy && !ST.err) u.textContent = ' · Updated ' + ago(ST.last); }, 30000);
   if (!API.ready()) { $app.innerHTML = '<div class="wrap"><p class="pad">The coach dashboard isn’t set up yet.</p></div>'; return; }
   start();
 })();
