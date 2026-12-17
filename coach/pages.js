@@ -81,7 +81,7 @@
       // v268 (Scott): All rounds is the big, easy-to-find button; older / newer are small pills either side of "Round 9 of 11"
       var nav = function (o, older) { return o ? '<a class="btn sec xs rnstep" id="' + (older ? 'rnolder' : 'rnnewer') + '" href="' + H(uid, 'round/' + encodeURIComponent(o.id)) + '" aria-label="' + (older ? 'Older' : 'Newer') + ' round, ' + fd(o.t) + '">' + (older ? '‹ ' + fd(o.t) : fd(o.t) + ' ›') + '</a>' : '<span class="rnstep"></span>'; };
       var h = '<div class="roundnav"><a class="btn pri allrounds" id="allrounds" href="' + H(uid, 'rounds') + '">‹ All rounds</a><div class="rnpager">' + nav(older, true) +
-        '<span class="mid">Round ' + (P.rows.length - i) + ' of ' + P.rows.length + '</span>' + nav(newer, false) + '</div></div>';
+        '<span class="mid">' + (P.rows.length - i) + ' of ' + P.rows.length + '</span>' + nav(newer, false) + '</div></div>';
       var yds = 0; r.holes.forEach(function (x) { yds += SG.holeYards(x) || 0; });
       h += '<div class="rhead"><div><h2>' + E(row.course) + '</h2><div class="sub">' + fd(row.t, true) + ' · ' + row.holes + ' holes ' + plays(row) + newTag(uid, 'rounds', id) + '</div></div>' + benchSelect(uid, P) + '</div>';
       h += '<div class="tilesm">' + tile('Score', '<b>' + S.strokes + '</b> <small>' + (row.full ? par(row.toPar) : row.holes + ' holes') + '</small>', yds ? yds + ' yd' : '') +
