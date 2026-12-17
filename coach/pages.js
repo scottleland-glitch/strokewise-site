@@ -405,7 +405,7 @@
       if (!RP.college && (p === L[0] || p === L[1] || p.id === '3m')) X2.plan = planLine(uid);
       var pages = RPT.coach(X2, p), seg = function (act, list, label) { return '<div class="seg" role="group" aria-label="' + label + '">' + list.map(function (o) { return '<button data-act="' + act + '" data-v="' + o[0] + '" class="' + (o[2] ? 'on' : '') + '" aria-pressed="' + o[2] + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
       RPNOW = { pages: pages, title: name + ' ' + p.name, name: RPT.fileName(RP.college ? 'Player-Report' : 'Coach-Report', name, p.name) };
-      return pageHead('Coach report', RP.college ? 'One page of results to send to a college coach. No practice log.' : 'Two pages: playing, then training. The same report the athlete can make in the app.', benchSelect(uid, ctx(uid).P) + pdfBtn()) +
+      return pageHead('Coach report', RP.college ? 'Two pages of results to send to a college coach. No practice log.' : 'Three pages: playing, short game and putting, then training. The same report the athlete can make in the app.', benchSelect(uid, ctx(uid).P) + pdfBtn()) +
         '<div class="repbar">' + seg('repper', L.map(function (q) { return [q.id, q.id === '3m' ? q.name : q.name.split(' ')[0], q === p]; }), 'Time frame') + seg('repfor', [['coach', 'For you', !RP.college], ['college', 'For a college coach', RP.college]], 'Who it is for') + '</div>' + repSheets(pages, 'Coach report');
     }
     function roundReport(uid, id) {
