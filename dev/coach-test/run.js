@@ -20,6 +20,8 @@ const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond
   const mk = async (vp, touch) => {
     if (touch === undefined) touch = vp.width < 600;
     const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: vp.width < 600 ? 2 : 1, isMobile: touch, hasTouch: touch }), page = await ctx.newPage(), errs = [], writes = [];
+    if (process.env.FONTS) { const fx = require('fs').readFileSync(process.env.FONTS).toString('base64'); // the site's own fonts for screenshots, where Google Fonts can't be reached
+      await ctx.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/css', body: "@font-face{font-family:Fraunces;font-weight:500 600;src:url(data:font/woff2;base64," + fx + ") format('woff2')}@font-face{font-family:Inter;font-weight:400 700;src:local('Inter')}" })); }
     page.on('pageerror', (e) => errs.push('pageerror: ' + e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|fonts\./.test(m.text())) errs.push('console: ' + m.text()); });
     const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };
     const proxy = (map) => async (route) => {
@@ -293,6 +295,11 @@ const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond
   await g.goto(BASE + '#/new'); await g.reload(); await g.waitForSelector('#tname'); await g.fill('#cname', 'Kit Ray'); await g.fill('#tname', 'Tahoe Golf'); await g.fill('#em', 'kit@example.com'); await g.fill('#pw', 'longenough1'); await go(); await g.waitForSelector('#teamform');
   ok('connection drops after sign-up: team form with the names kept', (await g.inputValue('#tname')) === 'Tahoe Golf' && /No connection/.test(await tx())); cut = false; await go(); await g.waitForSelector('#tcode'); ok('second try makes the team', /Tahoe Golf/.test(await tx()));
   ok('no page errors in sign-up and account', N.errs.length === 0, N.errs.join(' | ')); ok('no sideways scroll on the new pages', (await g.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
+  // the coach guide link (Scott, Dec 2026): in the header when signed in, and on the sign-in page; the header still fits a phone
+  { const G = await mk({ width: 390, height: 844 }, true), gp = G.page; await gp.goto(BASE); await gp.waitForSelector('#guidelink'); ok('sign-in page links to the coach guide', (await gp.getAttribute('#guidelink', 'href')) === '../coach-guide.html');
+    await gp.fill('#em', S.coach.email); await gp.fill('#pw', S.coach.pw); await gp.click('#loginform button[type=submit]'); await gp.waitForSelector('.acard');
+    const hdr = await gp.evaluate(() => { const n = document.getElementById('topnav'), r = n.getBoundingClientRect(); return { right: r.right, w: innerWidth, one: (() => { const m = [...n.children].map((c) => { const q = c.getBoundingClientRect(); return (q.top + q.bottom) / 2; }); return Math.max(...m) - Math.min(...m) < 6 && [...n.children].every((c) => c.getBoundingClientRect().height < 50) ? 1 : 2; })(), g: !!n.querySelector('.guidelink') }; });
+    ok('phone header: Guide, Account and Sign out on one line', hdr.g && hdr.one === 1 && hdr.right <= hdr.w, JSON.stringify(hdr)); await gp.screenshot({ path: OUT + '/21-header-guide-mobile.png' }); }
   await b.close(); srv.close(); web.kill();
   const bad2 = checks.filter((c) => !c[1]); console.log(checks.length - bad2.length + '/' + checks.length + ' checks passed'); process.exit(bad2.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

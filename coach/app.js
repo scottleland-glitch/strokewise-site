@@ -86,7 +86,7 @@
   // ---------- views ----------
   function setNav() {
     var s = API.session();
-    $nav.innerHTML = s ? '<a class="acctlink" href="#/account" title="' + E(s.email) + '">Account</a><button class="btn sec sm" data-act="out">Sign out</button>' : '<a href="../">Home</a>';
+    $nav.innerHTML = s ? '<a class="guidelink" href="../coach-guide.html">Guide</a><a class="acctlink" href="#/account" title="' + E(s.email) + '">Account</a><button class="btn sec sm" data-act="out">Sign out</button>' : '<a href="../">Home</a>';
   }
   function route() {
     setNav();
@@ -114,7 +114,7 @@
       (L.reset ? '' : field('pw', nu ? 'Password <small>at least 8 characters</small>' : 'Password', 'password', '', 'autocomplete="' + (nu ? 'new' : 'current') + '-password"')) +
       '<button class="btn pri" type="submit"' + (L.busy ? ' disabled' : '') + '>' + (L.busy ? 'One moment…' : L.reset ? 'Send reset link' : nu ? 'Create account' : 'Sign in') + '</button>' +
       (nu ? '<p class="fine">By creating an account you agree to how we handle data in our <a href="../privacy.html">privacy policy</a>.</p>' : '<div class="alt">' + (L.reset ? '<button type="button" class="linkbtn" data-act="back">Back to sign in</button>' : '<button type="button" class="linkbtn" data-act="forgot">Forgot password?</button>') + '</div>') +
-      '<p class="newcoach">' + (nu ? 'Already coach in the app, or have an account? <a href="#/">Sign in</a>' : 'New coach? <a href="#/new" id="newlink">Create a free account</a>') + '</p></form></div></div>';
+      '<p class="newcoach"><a href="../coach-guide.html" id="guidelink">How coaching works ›</a></p><p class="newcoach">' + (nu ? 'Already coach in the app, or have an account? <a href="#/">Sign in</a>' : 'New coach? <a href="#/new" id="newlink">Create a free account</a>') + '</p></form></div></div>';
     var f = [].slice.call(document.querySelectorAll('#loginform input')), e = f.filter(function (x) { return !x.value; })[0]; if (e) e.focus();
   }
   // signed in, but no team yet (the team step failed, or the team was deleted)
