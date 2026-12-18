@@ -65,6 +65,8 @@ One solid tile per athlete: name, one line, average of the last 5 full rounds. C
 
 Athlete pages: one slim header (`chrome()`), the ten sections in one row (two on a phone), and `navrow()` for back / earlier / later.
 
+Coach guide: `/coach-guide.html` (screenshots in `img/guide/`, taken with `FONTS=<fraunces woff2> node dev/coach-test/run.js` and `reports-web.js`). Linked from the header (Guide), the sign-in page, the home page and Support › For coaches. The app's coach tour (v366) links to it.
+
 ## Reports (app v354)
 
 `#/a/<id>/reports` (tab after Tests) shows the app's coach report: a month or the last 3 months, three pages for a coach (playing, short game and putting, training), or the first two for a college coach. `#/a/<id>/round/<id>/report` (button on a round) shows the one-page round report. The coach report has the My Game spider and proximity to the pin (30–60, 60–100, 100+ yd). Both come from `lib/reports.js`, copied unchanged from the app: its pages are drawn on screen as SVG and saved as a PDF with `vendor/jspdf.umd.min.js` (loaded only when Save as PDF is clicked). `APPVIEWS.practice.planItems` was added to `lib/appviews.js` and `dev/port/shim.js` for the plan line; `lib/insights.js` is the app's v354 copy. Course rating isn't shared by athletes, so the round report leaves it out here. Test: `dev/coach-test/reports-web.js`.

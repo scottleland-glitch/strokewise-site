@@ -11,7 +11,8 @@ header { position: sticky; top: 0; z-index: 10; background: rgba(251, 250, 246, 
 .brand img { width: 32px; height: 32px; border-radius: 8px; }
 .navtag { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--green2); border: 1.5px solid #cfd6cc; border-radius: 999px; padding: 2px 10px; }
 #topnav { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 14.5px; font-weight: 500; color: var(--soft); }
-#topnav a { text-decoration: none; } #topnav a:hover { color: var(--ink); }
+#topnav a { text-decoration: none; } #topnav a:hover { color: var(--ink); } #topnav > * { white-space: nowrap; }
+@media (max-width: 420px) { #topnav { gap: 12px; font-size: 14px; } #topnav .btn.sm { padding-left: 12px; padding-right: 12px; } }
 #topnav .who { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 600; margin: 0; letter-spacing: -.005em; }
 h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.08; } h2 { font-size: 26px; line-height: 1.15; margin-bottom: 4px; } h3 { font-size: 20px; margin-bottom: 4px; }
