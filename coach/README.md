@@ -1,6 +1,6 @@
 # Coach dashboard (strokewise.app/coach/)
 
-Static, no build step. A coach signs in with the email + password of the coach account made in the StrokeWise app and sees the athletes on their team. Read-only.
+Static, no build step. A coach signs in with email + password and sees the athletes on their team. The account can be made here (`#/new`) or in the app: both write the same records (`/teams/<id>/info`, `/codes/<CODE>`, `/coaches/<uid>`), so it is one account. Free for coaches. Athletes' data is read only.
 
 - `index.html`, `coach.css` – page shell and styles (same look as the marketing site). v276: every css / js link carries `?v=<version>` so phones load new files right after an update – bump it with each release.
 - `config.js` – Firebase web key + database URL (both public, same as the app's `config.js`) and the athlete invite link base.
@@ -9,7 +9,11 @@ Static, no build step. A coach signs in with the email + password of the coach a
 - `charts.js`, `app.js` – SVG charts and the screens (hash routes `#/` and `#/a/<athlete id>`).
 - `lib/` – `sg.js`, `mygame.js`, `trends.js`, `shortgame.js` and the rest copied unchanged from the app repo (golf-shot-tracker v232, 612eb34). Re-copy them when the app's maths changes.
 
-Data read: `/coaches/<uid>`, `/teams/<id>/info`, `/teams/<id>/members`, `/data/<athlete uid>`. Nothing is written.
+Data read: `/coaches/<uid>`, `/teams/<id>/info`, `/teams/<id>/members`, `/data/<athlete uid>`. Written: only the coach's own team, code and coach record, on create team and delete account (`#/account`).
+
+## Trends looks back only (v345)
+
+`lib/trends.js` is app v345 (no forecast). `trendsData` / `trendsHTML` / `trFsHTML` / `trendChartSVG` / `trWeekHTML` in `lib/appviews.js` were swapped in from app v345; the rest is the earlier cut. The "trend" alert and the plan's x1.3 use `TRENDS.look`: the last 3 rounds against up to 10 before them.
 
 ## Full read-only review (v2)
 
@@ -50,11 +54,29 @@ Hand-written on the web side (`pages.js` / `app.js`), not generated:
 
 Not ported, on purpose: Bag, Wedges chart, Courses, Settings, PDF/story/backup, Drive/sync, hole data entry, session start/log, any edit or delete.
 
+## Athlete list (Dec 2026)
+
+One solid tile per athlete: name, one line, average of the last 5 full rounds. Colours go by joining order, so no two repeat until there are more than 12.
+
+- The line: `CALC.noteFor(summary, sort)`. Whatever the list is sorted by when the athlete has it, else attention, new tournament, new round, new test, next tournament (within 30 days), smaller alerts, new practice, "Holding steady". Sorting: `CALC.sortList`.
+- **Needs attention (!)**: a skill 0.75+ below usual over 3 months, a skill losing 2+ strokes in the latest round (7 days), scores rising 0.5+ a round, no rounds in 3+ weeks, or a bad short game test.
+- **Bad test** (`badTest`): a part of the latest test loses 0.15+ strokes a shot more (bunker 0.25) than the average of up to six earlier tests, at least two. Shown for 14 days.
+- **Upcoming tournament** is `profile.tour` ({ date, big }) from the athlete's practice plan. It has no name.
+
+Athlete pages: one slim header (`chrome()`), the ten sections in one row (two on a phone), and `navrow()` for back / earlier / later.
+
+Coach guide: `/coach-guide.html` (screenshots in `img/guide/`, taken with `FONTS=<fraunces woff2> node dev/coach-test/run.js` and `reports-web.js`). Linked from the header (Guide), the sign-in page, the home page and Support › For coaches. The app's coach tour (v366) links to it.
+
+## Reports (app v354)
+
+`#/a/<id>/reports` (tab after Tests) shows the app's coach report: a month or the last 3 months, three pages for a coach (playing, short game and putting, training), or the first two for a college coach. `#/a/<id>/round/<id>/report` (button on a round) shows the one-page round report. The coach report has the My Game spider and proximity to the pin (30–60, 60–100, 100+ yd). Both come from `lib/reports.js`, copied unchanged from the app: its pages are drawn on screen as SVG and saved as a PDF with `vendor/jspdf.umd.min.js` (loaded only when Save as PDF is clicked). `APPVIEWS.practice.planItems` was added to `lib/appviews.js` and `dev/port/shim.js` for the plan line; `lib/insights.js` is the app's v354 copy. Course rating isn't shared by athletes, so the round report leaves it out here. Test: `dev/coach-test/reports-web.js`.
+
 ## Tests (dev/coach-test)
 
 - `node dev/coach-test/calc.test.js` – maths against the app's own modules, seen model, flag links, skill pages.
 - `node dev/coach-test/run.js <out dir>` – seeded fake Firebase and Playwright (playwright-core, system Chrome). About 90 checks, screenshots into `<out dir>`.
 - `node dev/coach-test/practice-shots.js <out dir>` – screenshots of the Practice tab: full page, each slider page, each card, phone width with an overflow check.
 - `dev/coach-test/explore.js` – scratch helper to screenshot routes (`FULL=1`, `OVER=1`, `GREP=…`).
-- v290 Tiger 5: `lib/sg.js` is the app's v287 engine again (copied unchanged – adds the Tiger 5 and score-only holes). The round page has a Tiger 5 tile and card (`t5Card` in `pages.js`: each rule, how many, the holes linking to their pages). Stats gets the app's Tiger 5 section; it was ported into `lib/appviews.js` by hand (`statsRound` t5 / t5by, the `Tiger 5 per round` row, the `tiger5` category, `stT5Bars`, `stTrend`'s `num` option). Test: `dev/coach-test/tiger5-web.js`.
+- v354: Tiger 5 is gone from the round page, Stats and the reports, and from `lib/sg.js` (the app's v354 copy).
 - v291 My Game › Choose (the app's v288): `lib/mygame.js` copied unchanged again (`pickPeriod`); the picker (`mgPickOf` / `mgPickName` / `mgPickRows` / `mgPickHTML`, the Choose button, the `mgpick*` actions) ported into `lib/appviews.js`; styles in `coach.css`. Test: `dev/coach-test/mygame-pick.js`.
+- v312 Putting tab (the app's v325 Putting page): `lib/putting.js` copied unchanged from the app (v330). `#/a/<id>/putting`, after Dispersion. Read-only; the phone top bar is hidden (`coach.css`). It shares My Game's time frame through `APPVIEWS.putt(who)` – a hand port of the app's `mgPeriodHTML` / `mgPer` / `mgRoundsIn` added to `lib/appviews.js`. Its styles are the app's "v325 Putting analysis" block, scoped under `.appui` by hand at the end of `appui.css`. Tempo (an app beta) is not shown. Test: `dev/coach-test/putting-web.js` (`DESK=1` for a computer).

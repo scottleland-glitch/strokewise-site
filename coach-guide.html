@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach guide – Strokewise</title>
+<meta name="description" content="How the Strokewise coach site and coach mode work: your team code, the athlete list, what needs attention, athlete pages and coach reports.">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<style>
+  :root { --ink:#17301f; --soft:#4a5d50; --line:#dfe6e0; --bg:#f5f7f4; --card:#fff; --acc:#1f7a44; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e6eee8; --soft:#a9b8ad; --line:#2c3a30; --bg:#121814; --card:#19211c; --acc:#5cc488; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header img { width: 32px; height: 32px; border-radius: 8px; } header b { font-size: 18px; } header a.go { margin-left: auto; font-weight: 600; text-decoration: none; }
+  main { max-width: 760px; margin: 0 auto; padding: 8px 16px 40px; }
+  h1 { font-size: 28px; margin: 18px 0 4px; } h2 { font-size: 21px; margin: 34px 0 6px; padding-top: 6px; } h3 { font-size: 16px; margin: 18px 0 4px; }
+  .meta { color: var(--soft); margin: 0 0 14px; }
+  .toc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; } .toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 24px; } .toc li { margin: 3px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 12px 0; }
+  figure { margin: 14px 0; } figure img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+  figure.ph { max-width: 320px; } figcaption { color: var(--soft); font-size: 13.5px; margin-top: 6px; }
+  .row { display: flex; gap: 22px; align-items: flex-start; } .row > div { flex: 1; min-width: 0; } .row > figure { flex: 0 0 300px; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; } th, td { text-align: left; vertical-align: top; padding: 8px 6px; border-bottom: 1px solid var(--line); } th { color: var(--soft); font-weight: 600; font-size: 13.5px; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  .bang { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #b5301f; color: #fff; font-size: 12px; font-weight: 800; vertical-align: 2px; }
+  a { color: var(--acc); } ul, ol { padding-left: 22px; } li { margin: 4px 0; }
+  footer { max-width: 760px; margin: 0 auto; padding: 0 16px 30px; color: var(--soft); font-size: 14px; }
+  @media (max-width: 640px) { td:first-child { white-space: normal; width: 36%; } .row { flex-direction: column; gap: 0; } .row > figure { flex: none; width: 100%; max-width: 320px; } .toc ol { columns: 1; } h1 { font-size: 25px; } }
+</style></head>
+<body>
+<header><img src="img/icon-192.png" alt=""><b>Strokewise</b><a class="go" href="coach/">Coach sign in ›</a></header>
+<main>
+<h1>Coach guide</h1>
+<p class="meta">How coaching works in Strokewise, on this website and in the iPhone app. Coaching is free.</p>
+
+<nav class="toc" aria-label="On this page"><ol>
+<li><a href="#start">Start your team</a></li>
+<li><a href="#join">How athletes join</a></li>
+<li><a href="#list">The athlete list</a></li>
+<li><a href="#attention">What needs attention</a></li>
+<li><a href="#sort">Sorting the list</a></li>
+<li><a href="#athlete">An athlete’s pages</a></li>
+<li><a href="#reports">Coach reports</a></li>
+<li><a href="#app">Coaching from the app</a></li>
+<li><a href="#shared">What athletes share</a></li>
+<li><a href="#account">Your account</a></li>
+</ol></nav>
+
+<h2 id="start">1. Start your team</h2>
+<div class="row"><div>
+<p>Create a free coach account at <a href="coach/#/new">strokewise.app/coach</a>, or in the Strokewise app under Settings › Coach › I’m a coach. Either way it’s the same account: sign in to the other one with the same email and password and your team is already there.</p>
+<p>You’ll get a <b>team code</b>, like <b>QK7-4MZ</b>. Tap <b>Invite</b> to copy a short message with the code and a link, then send it to your athletes however you like.</p>
+<p><b>Your list starts empty.</b> That’s normal. Athletes appear once they enter your code in their app.</p>
+</div><figure class="ph"><img src="img/guide/new-team.webp" width="640" height="821" alt="A new team on a phone: the team code, and three steps saying to send the invite, athletes join in the app, and rounds arrive on their own"><figcaption>A new team, before anyone joins.</figcaption></figure></div>
+
+<h2 id="join">2. How athletes join</h2>
+<ol>
+<li>They open Strokewise on their iPhone and go to <b>Settings › Coach › Connect to a coach</b>, or tap your invite link.</li>
+<li>They enter your code. The app shows your name and team, and what you’ll be able to see.</li>
+<li>They confirm <b>I’m 18 or older</b>, or <b>I’m under 18 and a parent or guardian agrees</b>, then tap Share my rounds.</li>
+</ol>
+<p>From then on, their finished rounds, short game tests and practice reach you on their own, usually within seconds. They don’t send anything by hand.</p>
+
+<h2 id="list">3. The athlete list</h2>
+<div class="row"><div>
+<p>Each athlete gets one tile, in their own colour, so a whole team fits on one screen.</p>
+<ul>
+<li><b>Name</b>, and the <b>average score of their last 5 full rounds</b> on the right.</li>
+<li><b>One line</b> for you: what most needs your attention, something new, or their next tournament.</li>
+<li>Tap a tile to open that athlete.</li>
+</ul>
+<p>“New round”, “New tournament” and “New short game test” mean things you haven’t opened yet <b>on this phone or computer</b>. Rounds played on days in a row count as one tournament.</p>
+<p>The <b>upcoming tournament</b> line comes from the next tournament the athlete set in their practice plan. Tournaments more than 30 days away only show when you sort by Upcoming tournament.</p>
+</div><figure class="ph"><img src="img/guide/list.webp" width="640" height="1385" alt="Ten athletes on one phone screen, each a coloured tile with a name, one line and an average score"><figcaption>Ten athletes on one screen.</figcaption></figure></div>
+
+<h2 id="attention">4. What needs attention <span class="bang" aria-hidden="true">!</span></h2>
+<p>A red <span class="bang" aria-label="exclamation mark">!</span> on a tile means something is clearly off against that athlete’s own normal. Any one of these sets it:</p>
+<table>
+<thead><tr><th>Reason</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>Part of the game slipping</td><td>A part of their game (for example putting) is 0.75 strokes or more worse than their own usual over the last 3 months.</td></tr>
+<tr><td>A bad last round</td><td>One part of their game lost 2 or more strokes (per 18 holes) in their latest round, played in the last 7 days.</td></tr>
+<tr><td>Scores rising</td><td>Their scores are going up by 0.5 strokes a round or more across their last 10 rounds.</td></tr>
+<tr><td>A bad short game test</td><td>A part of their latest test (putting, chipping, wedges or bunker) lost clearly more strokes than their own usual. Shown for 14 days.</td></tr>
+<tr><td>Gone quiet</td><td>No rounds in 3 weeks or more.</td></tr>
+</tbody></table>
+<p>Smaller things, like a short game test that’s due, don’t get the <span class="bang" aria-hidden="true">!</span>. They show on the athlete’s own page.</p>
+
+<h2 id="sort">5. Sorting the list</h2>
+<div class="row"><div>
+<p>Tap the menu above the list. The number next to each choice is how many athletes it applies to. Those athletes come first, and their one line changes to match.</p>
+<table>
+<tbody>
+<tr><td>Needs attention</td><td>The athletes with a <span class="bang" aria-hidden="true">!</span>. The usual starting point.</td></tr>
+<tr><td>New round</td><td>Rounds you haven’t opened yet, newest first.</td></tr>
+<tr><td>New tournament</td><td>Tournament rounds you haven’t opened yet.</td></tr>
+<tr><td>Upcoming tournament</td><td>The soonest tournament first.</td></tr>
+<tr><td>Most improved</td><td>Scores coming down the fastest.</td></tr>
+<tr><td>Gone quiet</td><td>Longest without a round first.</td></tr>
+<tr><td>Name</td><td>A to Z.</td></tr>
+</tbody></table>
+<p>The search and refresh buttons sit next to the menu. On a computer you can also download the whole list as a CSV file.</p>
+</div><figure class="ph"><img src="img/guide/sort.webp" width="640" height="689" alt="The sort menu open, listing Needs attention 7, New round 0, New tournament 0, Upcoming tournament 3, Most improved 0, Gone quiet 1, and Name"><figcaption>The sort menu, with counts.</figcaption></figure></div>
+
+<h2 id="athlete">6. An athlete’s pages</h2>
+<div class="row"><div>
+<p>Tap an athlete to see their game. It’s <b>read-only</b>: you can see everything they share, but you can’t change it.</p>
+<ul>
+<li><b>Overview</b> – what needs attention, their key numbers and strokes gained by part of the game.</li>
+<li><b>Rounds</b> – every shared round, with each hole and shot.</li>
+<li><b>Stats</b>, <b>My Game</b> and <b>Trends</b> – the same pages the athlete sees in their app.</li>
+<li><b>Practice</b> – what they practiced, for how long, and lessons.</li>
+<li><b>Tests</b> – their short game tests and how each part compares with before.</li>
+<li><b>Reports</b> – the coach report and round reports (below).</li>
+<li><b>Dispersion</b> and <b>Putting</b> – where their shots finish, and where putting strokes are lost.</li>
+</ul>
+<p>Pick a time frame (30 days, 3 months, Year or All time) at the top. Use <b>‹ Name</b> and <b>Name ›</b> to move to the previous or next athlete without going back to the list.</p>
+</div><figure class="ph"><img src="img/guide/athlete.webp" width="640" height="862" alt="An athlete's Overview on a phone: time frame buttons, the ten sections, what needs attention, key numbers and strokes gained by skill"><figcaption>An athlete’s Overview.</figcaption></figure></div>
+
+<h2 id="reports">7. Coach reports</h2>
+<p>Under <b>Reports</b>, each athlete has a three-page <b>coach report</b> for a month or the last 3 months: playing, short game and putting, then practice. It ends with ideas for the next lesson. Tap <b>Save as PDF</b> to download it.</p>
+<p><b>For a college coach</b> makes a two-page copy without the practice log, for recruiting. Each round also has a one-page <b>round report</b> on its page.</p>
+<figure><img src="img/guide/report.webp" width="1200" height="938" alt="The coach report on a computer: month buttons, Save as PDF, and the first page with the headline, key numbers, My Game chart and strokes gained by area"><figcaption>The coach report on a computer.</figcaption></figure>
+
+<h2 id="app">8. Coaching from the app</h2>
+<p>Everything here is also in the Strokewise iPhone app. Go to <b>Settings › Coach</b>, tap <b>I’m a coach</b> and sign in with the same email and password. <b>Athletes</b> shows your team. Tap a name to see their pages, and tap the name at the top to switch athletes.</p>
+<p>The app shows a short tour the first time. You can watch it again from <b>Settings › Coach › How coach mode works</b>.</p>
+<p>To <b>remove an athlete</b> from your team, use the app: open the athlete, tap their name at the top, then Remove from team. Their rounds stay on their phone, and they can rejoin with your code.</p>
+
+<h2 id="shared">9. What athletes share</h2>
+<ul>
+<li>Finished rounds, short game tests, practice, lessons and simulator sessions, plus a short profile: their benchmark, typical week, next tournament and how they use the app.</li>
+<li>Only while they’re connected to your team. If they <b>stop sharing</b> in their app, their copy is deleted and they disappear from your list.</li>
+<li>Rounds are shared once they’re finished. A round in progress doesn’t show until the athlete ends it.</li>
+</ul>
+<p>More in the <a href="privacy.html">Privacy Policy</a>.</p>
+
+<h2 id="account">10. Your account</h2>
+<ul>
+<li><b>Account</b>, at the top of the coach site, shows your email, team and code. You can change your password there, or delete your account and team.</li>
+<li>Forgot your password? Tap <b>Forgot password?</b> on the sign-in page.</li>
+<li>Deleting your account removes your team, its code and your sign-in, in the app too. Your athletes keep their rounds on their phones.</li>
+<li>If you also play, “Sign in with Apple” in the app is a separate player account. It doesn’t change your coach account, even if it uses the same email.</li>
+</ul>
+
+<div class="card"><b>Questions?</b> See <a href="support.html#coaches">coach questions on the Support page</a>, or email <a href="mailto:atypicalscott@gmail.com">atypicalscott@gmail.com</a>.</div>
+</main>
+<footer>Strokewise · <a href="coach/">Coach sign in</a> · <a href="support.html">Support</a> · <a href="privacy.html">Privacy Policy</a> · <a href="./">Home</a></footer>
+</body></html>

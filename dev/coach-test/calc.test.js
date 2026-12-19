@@ -29,6 +29,32 @@ out.forEach((a) => {
   ['drive', 'irons', 'wedges', 'chip', 'bunker', 'putt'].forEach((k) => { const d = CALC.skillDetail(A, L, k, { now }); t('skill page ' + k + ' builds', !!d && Array.isArray(d.rows)); });
   t('unknown skill gives null', CALC.skillDetail(A, L, 'nope', { now }) === null);
 }
+// the athlete list: the one line, the sorts and the bad-test alert (Scott, Dec 2026)
+{
+  const DAY = 864e5, a = out.find((x) => x.name === 'Sofia Alvarez'), noon = new Date(2026, 11, 16, 12).getTime();
+  const at = (n) => new Date(noon - n * DAY).toISOString(), R = a.rounds.slice().sort((x, y) => Date.parse(y.date) - Date.parse(x.date)).map((r, i) => Object.assign({}, r, { date: at(8 + i * 6), updated: at(8 + i * 6), play: 'practice' }));
+  const mk = (o) => Object.assign({ uid: 's', name: 'S', rounds: R, tests: [], practice: [], profile: { bench: 'd1w' }, member: { at: 1 }, stamp: Math.random() }, o), sum = (A) => CALC.summary(A, L, { now: noon, seen: { base: noon - 5 * DAY, ids: {} } });
+  const T = R.map((r) => Object.assign({}, r)); [[3, 't'], [2, 't'], [0, 'p']].forEach(([d, k], i) => { T[i] = Object.assign({}, T[i], { id: 'n' + i, date: at(d), updated: at(d), play: k === 't' ? 'tournament' : 'practice' }); });
+  const s = sum(mk({ rounds: T })), P = CALC.prepare(mk({ rounds: T }), L).rows, sc = (id) => P.find((r) => r.id === id).strokes;
+  t('new tournament: rounds on days in a row are one event, in playing order', s.notes.tour.text === 'New tournament · ' + sc('n0') + ', ' + sc('n1') + ' · Monday', s.notes.tour.text);
+  t('new round: practice round, not mixed with the tournament', /^New round · \d+ \((E|[+−]\d+)\) · today$/.test(s.notes.round.text), s.notes.round.text);
+  t('nothing is new before the first look', !CALC.summary(mk({ rounds: T }), L, { now: noon }).notes.tour);
+  const up = (date, big) => (sum(mk({ profile: { bench: 'd1w', tour: { date, big } } })).notes.up || {}).text;
+  t('upcoming tournament wording', up('2026-12-20', true) === 'Big tournament in 4 days · Dec 20' && up('2026-12-17', false) === 'Tournament tomorrow · Dec 17' && up('2026-12-16', false) === 'Tournament today · Dec 16' && up('2026-12-15', true) === undefined, up('2026-12-20', true));
+  const far = sum(mk({ profile: { bench: 'd1w', mode: 'stats', tour: { date: '2027-03-01', big: true } } })); t('a tournament over 30 days out only shows when sorted by it', CALC.noteFor(far, 'attention').kind !== 'up' && CALC.noteFor(far, 'up').kind === 'up');
+  // bad test
+  const ts = (chip, d, put) => ({ id: 'x' + d, t: noon - d * DAY, cats: { putting: put == null ? 0 : put, chipping: chip, bunker: -0.4, wedge: null }, n: { putting: 31, chipping: 20, bunker: 10, wedge: 0 } });
+  const b = CALC.badTest([ts(-0.4, 2), ts(-0.2, 32), ts(-0.2, 62)], noon); t('bad test: chipping 0.2 a shot below usual over 20 shots = −4', b && b.k === 'chipping' && Math.abs(b.strokes + 4) < 1e-9, JSON.stringify(b));
+  t('bad test: normal wobble is not flagged', CALC.badTest([ts(-0.3, 2), ts(-0.2, 32), ts(-0.2, 62)], noon) === null);
+  t('bad test: needs two earlier tests', CALC.badTest([ts(-0.6, 2), ts(-0.2, 32)], noon) === null);
+  t('bad test: gone after 14 days', CALC.badTest([ts(-0.6, 15), ts(-0.2, 45), ts(-0.2, 75)], noon) === null);
+  const TT = a.tests.filter((x) => x.done).sort((x, y) => Date.parse(y.date) - Date.parse(x.date)).map((x, i) => Object.assign(JSON.parse(JSON.stringify(x)), { date: at(1 + i * 30), updated: at(1 + i * 30) }));
+  Object.keys(TT[0].shots).forEach((k) => { if (/^(chip|rough)/.test(k)) TT[0].shots[k] = TT[0].shots[k].map((e) => e && e.ft != null ? Object.assign({}, e, { ft: 40, z: undefined }) : e); });
+  const sb = sum(mk({ tests: TT })), f = sb.flags.find((x) => x.kind === 'badtest'); t('a real bad test gets the red alert, a link to the test and the attention line', !!f && f.tone === 'red' && f.to === 'test/' + TT[0].id && !!sb.notes.attention, f && f.text + ' / ' + f.short);
+  const N = (name, notes, at2) => ({ name, uid: name, notes, attention: 0, lastAct: at2 || 0, flags: [] }), LL = [N('Quiet', {}), N('Up', { up: { text: 'u', rank: 4, days: 4 } }), N('Round', { round: { text: 'r', rank: -5 } }), N('Tour', { tour: { text: 't', rank: -4 }, up: { text: 'u2', rank: 2, days: 2 } }), N('Att', { attention: { text: 'a' } })];
+  t('order: attention, new tournament, new round, upcoming, the rest', CALC.sortList(LL, 'attention').map((x) => x.name).join() === 'Att,Tour,Round,Up,Quiet');
+  t('sorted by upcoming: soonest first and the line follows the sort', CALC.sortList(LL, 'up').map((x) => x.name).join() === 'Tour,Up,Att,Round,Quiet' && CALC.noteFor(LL[3], 'up').text === 'u2');
+}
 // v231 Long rule (coach/lib/sg.js = the app's sg.js): Long + rough / bunker / trees with 60 yd or less left is past the green
 {
   const R = (dist, loc, dir) => ({ dist, loc, dir: dir || '', pen: false }), drive = (rows) => SG.analyzeHole({ par: 4, finished: true, rows }, 'pga').shots[0];
@@ -39,7 +65,7 @@ out.forEach((a) => {
   t('Long + fairway is ignored (400 − 30 = 370, no Long stored)', fw.hit === 370 && fw.dir === '', fw.hit + ' ' + JSON.stringify(fw.dir));
   t('Long + rough far from the green is not added (458 − 284 = 174)', SG.analyzeHole({ par: 5, finished: true, rows: [R(458, 'tee'), R(284, 'rough', 'long'), R(20, 'green'), R(2, 'holed')] }, 'pga').shots[0].hit === 174);
   t('450 yd / 40 yd guard still drops 320 + 50 past the hole', drive([R(320, 'tee'), R(50, 'rough', 'long'), R(8, 'green'), R(2, 'holed')]).hit === null);
-  t('coach sg.js is the app\'s v287 engine (v290: copied again for the Tiger 5)', SG.VERSION === 'v287' && SG.LONG_PAST_MAX_YD === 60);
+  t('coach sg.js is the app\'s v354 engine', SG.VERSION === 'v354' && SG.LONG_PAST_MAX_YD === 60 && !SG.tiger5);
 }
 // the app's Practice screen cards (lib/appviews.js, generated) – built in node with a do-nothing document, read-only
 {

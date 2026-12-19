@@ -15,6 +15,7 @@
     { k: 'putt', name: 'Putting', sub: 'All putts', spokes: ['lag', 'short'] }
   ];
   var TEST_CATS = [{ k: 'putting', name: 'Putting' }, { k: 'chipping', name: 'Chipping' }, { k: 'bunker', name: 'Bunker' }, { k: 'wedge', name: 'Wedges' }];
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var PERIODS = [{ id: '30d', name: '30 days' }, { id: '3m', name: '3 months' }, { id: '1y', name: 'Year' }, { id: 'all', name: 'All time' }];
 
   function lib(L) { return { SG: L.SG, MG: L.MYGAME, TR: L.TRENDS, T: L.SGTEST }; }
@@ -88,9 +89,24 @@
 
   function testsOf(A, L, P) {
     var X = lib(L), done = X.T.validTests(A.tests || []).filter(function (t) { return t.done; }).sort(function (a, b) { return tOf(b) - tOf(a); });
-    var scored = done.map(function (t) { var s = X.T.score(t, X.SG, P.bl), o = { id: t.id, date: t.date, t: tOf(t), cats: {} };
-      TEST_CATS.forEach(function (c) { var x = s.cats[c.k]; o.cats[c.k] = x && x.sg != null ? x.sg : null; }); return o; });
+    var scored = done.map(function (t) { var s = X.T.score(t, X.SG, P.bl), o = { id: t.id, date: t.date, t: tOf(t), cats: {}, n: {} };
+      TEST_CATS.forEach(function (c) { var x = s.cats[c.k]; o.cats[c.k] = x && x.sg != null ? x.sg : null; o.n[c.k] = x ? x.n : 0; }); return o; });
     return scored;
+  }
+
+  // Scott (Dec 2026): a bad short game test needs attention. Bad = one part of the latest finished test loses clearly more strokes a shot than
+  // the athlete's own usual (the last six tests before it that had that part, at least two). Bunker is 10 balls and swings more, so it needs a bigger drop.
+  // Shown for 14 days. Returns the worst part: { k, name, strokes (over the whole test part, negative), id } or null.
+  var TEST_DROP = { putting: 0.15, chipping: 0.15, wedge: 0.15, bunker: 0.25 }, TEST_HIST = 2, TEST_MIN = 8, TEST_DAYS = 14;
+  function badTest(tests, now) {
+    var t = tests[0], out = null; if (!t || now - t.t > TEST_DAYS * DAY) return null;
+    TEST_CATS.forEach(function (c) {
+      if (t.cats[c.k] == null || t.n[c.k] < TEST_MIN) return;
+      var h = tests.slice(1).filter(function (x) { return x.cats[c.k] != null && x.n[c.k] >= TEST_MIN; }).slice(0, 6); if (h.length < TEST_HIST) return;
+      var d = t.cats[c.k] - mean(h.map(function (x) { return x.cats[c.k]; })), st = d * t.n[c.k];
+      if (d <= -TEST_DROP[c.k] && (!out || st < out.strokes)) out = { k: c.k, name: c.name, strokes: st, id: t.id };
+    });
+    return out;
   }
 
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
@@ -111,14 +127,16 @@
     // v254 (Scott): the latest round's biggest strokes-gained loss (per 18), so the coach sees what drove a score – shown for 7 days
     if (last && now - last.t <= 7 * DAY) { var k0 = null, v0 = 0, f18 = 18 / last.holes;
       CATS.forEach(function (c) { var x = last.cats[c.k]; if (x && x.n && x.sg * f18 < v0) { v0 = x.sg * f18; k0 = c; } });
-      if (k0 && v0 <= -LAST_LOSS && !named[k0.k]) F.push({ tone: v0 <= -2 * LAST_LOSS ? 'red' : 'amber', kind: 'lastround', text: 'Last round: ' + k0.name + ' ' + fmtSG(v0) + ' strokes gained (biggest loss)', to: 'round/' + last.id }); }
+      if (k0 && v0 <= -LAST_LOSS && !named[k0.k]) F.push({ tone: v0 <= -2 * LAST_LOSS ? 'red' : 'amber', kind: 'lastround', text: 'Last round: ' + k0.name + ' ' + fmtSG(v0) + ' strokes gained (biggest loss)', short: k0.name + ' ' + fmtSG(v0) + ' last round', to: 'round/' + last.id }); }
     var practiceOn = !(A.profile && A.profile.mode === 'stats');
     try {
       var TD = X.TR.build(rows.map(function (r) { return r.round; }), practiceOn ? X.MG.validPractice(A.practice || []) : [], X.SG, X.MG, { bl: P.bl, weeks: 26, tests: [], roundsOnly: !practiceOn, now: now });
-      var w = TD && TD.areas.filter(function (a) { return a.ok && a.heading && !named[a.k]; })[0]; // v218: the dashed line starts after 3 rounds (the app dropped the confidence levels)
-      if (w) F.push({ tone: 'amber', kind: 'trend', text: CATS.filter(function (c) { return c.k === w.k; })[0].name + ' forecast: trending worse', to: 'trends' });
+      var w = TD && X.TR.slipped({ areas: TD.areas.filter(function (a) { return !named[a.k]; }) }); // v345: the last 3 rounds against the ones before (no forecast)
+      if (w) F.push({ tone: 'amber', kind: 'trend', text: CATS.filter(function (c) { return c.k === w.k; })[0].name + ' ' + fmtSG(w.look.d) + ' last 3 rounds', to: 'trends' });
     } catch (e) {}
-    if (trend.dir === 'worse' && trend.diff >= TREND_ALERT) F.push({ tone: 'red', kind: 'score', text: 'Score trend increasing ' + trendRate(trend) + ' (last ' + trend.used + ' rounds)', to: 'rounds' });
+    if (trend.dir === 'worse' && trend.diff >= TREND_ALERT) F.push({ tone: 'red', kind: 'score', text: 'Score trend increasing ' + trendRate(trend) + ' (last ' + trend.used + ' rounds)', short: 'Scores rising, ' + trendRate(trend).replace('/round', ' a round'), to: 'rounds' });
+    var bt = practiceOn && badTest(tests, now);
+    if (bt) F.push({ tone: 'red', kind: 'badtest', text: 'Short game test: ' + bt.name + ' ' + fmtSG(bt.strokes) + ' strokes vs usual', short: 'Test: ' + bt.name.toLowerCase() + ' ' + fmtSG(bt.strokes) + ' vs usual', to: 'test/' + bt.id });
     if (!rows.length) F.push({ tone: 'amber', kind: 'none', text: (A.rounds || []).length ? 'No finished rounds yet' : 'No rounds shared yet', to: 'rounds' });
     else if (now - last.t > 21 * DAY) F.push({ tone: 'amber', kind: 'quiet', text: 'No rounds in ' + Math.floor((now - last.t) / (7 * DAY)) + ' weeks', to: 'round/' + last.id });
     if (rows.length && practiceOn && (!tests.length || now - tests[0].t > 35 * DAY)) F.push({ tone: 'amber', kind: 'test', text: tests.length ? 'Short game test due' : 'No short game test yet', to: tests.length ? 'test/' + tests[0].id : 'tests' });
@@ -136,6 +154,50 @@
 
   // "New practice" when it's only practice; "New: 1 round, practice" otherwise
   function newLead(parts) { return parts.length === 1 && parts[0].kind === 'practice' ? 'New ' : 'New: '; }
+  // ---------- the athlete list: one line per athlete (Scott, Dec 2026) ----------
+  // What can be said about an athlete, by kind; the list shows one. attention (red alerts, or no rounds in 3+ weeks) · tour / round / test (new since the
+  // coach last opened them) · up (the next tournament, from the athlete's practice plan) · best (scores coming down) · quiet · other (smaller alerts) · practice
+  function dayNo(t) { var d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); }
+  function dayWord(t, now) { var n = dayNo(now) - dayNo(t), d = new Date(t); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] : MON[d.getMonth()] + ' ' + d.getDate(); }
+  function scoreWord(r) { return r.strokes + ' (' + (r.toPar === 0 ? 'E' : (r.toPar > 0 ? '+' : '−') + Math.abs(r.toPar)) + ')' + (r.full ? '' : ', ' + r.holes + ' holes'); }
+  function notesOf(A, P, trend, flags, seenIn, now) {
+    var N = {}, seen = seenOf({ seen: seenIn && seenIn.ids ? seenIn : null, seenAt: typeof seenIn === 'number' ? seenIn : 0 });
+    var line = function (f) { return { text: f.short || f.text }; };
+    var red = flags.filter(function (f) { return f.tone === 'red'; })[0], quiet = flags.filter(function (f) { return f.kind === 'quiet'; })[0];
+    if (red || quiet) N.attention = line(red || quiet);
+    if (quiet) { N.quiet = line(quiet); N.quiet.rank = P.rows[0].t; } // longest away first
+    if (seen.base || Object.keys(seen.ids).length) {
+      var fresh = freshOf(A, seen), ids = {}; fresh.rounds.forEach(function (r) { ids[r.id] = 1; });
+      var nu = P.rows.filter(function (r) { return ids[r.id]; }), T = nu.filter(function (r) { return r.play === 'tournament'; }), R = nu.filter(function (r) { return r.play !== 'tournament'; });
+      if (T.length) { var ev = [T[0]]; for (var i = 1; i < T.length && ev.length < 4; i++) { if (dayNo(ev[ev.length - 1].t) - dayNo(T[i].t) > 1) break; ev.push(T[i]); } // rounds on days in a row = one tournament
+        N.tour = { text: 'New tournament · ' + (ev.length === 1 ? scoreWord(ev[0]) : ev.slice().reverse().map(function (r) { return r.strokes; }).join(', ')) + ' · ' + dayWord(ev[0].t, now), rank: -ev[0].t }; }
+      if (R.length) N.round = { text: (R.length > 1 ? R.length + ' new rounds · ' : 'New round · ') + scoreWord(R[0]) + ' · ' + dayWord(R[0].t, now), rank: -R[0].t };
+      if (fresh.tests.length) N.test = { text: 'New short game test · ' + dayWord(itemT(fresh.tests[0]), now), rank: -itemT(fresh.tests[0]) };
+      if (fresh.practice.length) N.practice = { text: 'New practice · ' + dayWord(itemT(fresh.practice[0]), now), rank: -itemT(fresh.practice[0]) };
+    }
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(A.profile && A.profile.tour && A.profile.tour.date || '');
+    if (m) { var days = Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY) - dayNo(now);
+      if (days >= 0) N.up = { text: (A.profile.tour.big ? 'Big tournament ' : 'Tournament ') + (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days') + ' · ' + MON[+m[2] - 1] + ' ' + +m[3], rank: days, days: days }; }
+    if (trend.dir === 'better') N.best = { text: 'Scores improving, ' + trendRate(trend).replace('/round', ' a round'), rank: trend.slope };
+    var other = flags.filter(function (f) { return f.tone === 'amber' && f.kind !== 'quiet'; })[0]; if (other) N.other = line(other);
+    return N;
+  }
+  var NOTE_ORDER = ['attention', 'tour', 'round', 'test', 'up', 'other', 'practice'], UP_SOON = 30; // a tournament more than 30 days out only shows when sorted by it
+  // the line for one athlete: what the list is sorted by when they have it, else the first thing that matters
+  function noteFor(s, sort) {
+    var N = s.notes || {}; if (N[sort]) return Object.assign({ kind: sort }, N[sort]);
+    for (var i = 0; i < NOTE_ORDER.length; i++) { var k = NOTE_ORDER[i]; if (N[k] && !(k === 'up' && N.up.days > UP_SOON)) return Object.assign({ kind: k }, N[k]); }
+    return { kind: 'steady', text: 'Holding steady' };
+  }
+  // athletes the sort is about come first, in its own order; the rest follow by what matters most
+  function sortList(L, sort) {
+    var byName = function (a, b) { return a.name.localeCompare(b.name); }; if (sort === 'name') return L.slice().sort(byName);
+    var has = function (s) { return s.notes && s.notes[sort] ? 0 : 1; }, place = function (s) { var i = NOTE_ORDER.indexOf(noteFor(s).kind); return i < 0 ? 99 : i; };
+    return L.slice().sort(function (a, b) { var h = has(a) - has(b); if (h) return h;
+      if (!has(a) && sort !== 'attention') return a.notes[sort].rank - b.notes[sort].rank || byName(a, b);
+      return place(a) - place(b) || b.attention - a.attention || b.lastAct - a.lastAct || byName(a, b); });
+  }
+
   // one row of the athlete list
   function summary(A, L, o) {
     o = o || {}; var now = o.now == null ? Date.now() : +o.now, period = o.period || '3m', X = lib(L);
@@ -148,7 +210,7 @@
     var reds = flags.filter(function (f) { return f.tone === 'red'; }).length, ambers = flags.filter(function (f) { return f.tone === 'amber'; }).length;
     return { uid: A.uid, name: A.name, bl: P.bl, blName: X.SG.baseline(P.bl).name, joined: A.member && A.member.at || 0, stamp: A.stamp,
       n: P.rows.length, last: last, lastAct: lastAct, latest: latest, sg: sh.rounds ? sh.tiles.sg : null, periodRounds: sh.rounds, score: sh.tiles.score,
-      trend: trend, flags: flags, attention: reds * 10 + ambers * 3, reds: reds, ambers: ambers, mode: A.profile && A.profile.mode || 'full' };
+      trend: trend, flags: flags, notes: notesOf(A, P, trend, flags, o.seen || o.seenAt, now), attention: reds * 10 + ambers * 3, reds: reds, ambers: ambers, mode: A.profile && A.profile.mode || 'full' };
   }
 
   // the detail page
@@ -201,6 +263,6 @@
     return { cat: C, rows: rows, series: asc, avg5: avg5, usual: usual, delta: avg5 != null && usual != null ? avg5 - usual : null, shots: shots.length, worst: worst, best: best, logs: logs, m30: m30, m90: m90, tests: tests, testCat: tcat };
   }
 
-  var API = { skillDetail: skillDetail, testsOf: testsOf, freshOf: freshOf, seenOf: seenOf, shotText: shotText, dtxt: dtxt, tOf: tOf, CATS: CATS, TEST_CATS: TEST_CATS, PERIODS: PERIODS, summary: summary, detail: detail, prepare: prepare, benchOf: benchOf, fmtSG: fmtSG, itemT: itemT, trendWord: trendWord, trendRate: trendRate };
+  var API = { skillDetail: skillDetail, testsOf: testsOf, freshOf: freshOf, seenOf: seenOf, shotText: shotText, dtxt: dtxt, tOf: tOf, CATS: CATS, TEST_CATS: TEST_CATS, PERIODS: PERIODS, noteFor: noteFor, sortList: sortList, badTest: badTest, summary: summary, detail: detail, prepare: prepare, benchOf: benchOf, fmtSG: fmtSG, itemT: itemT, trendWord: trendWord, trendRate: trendRate };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.COACHCALC = API;
 })(typeof self !== 'undefined' ? self : this);

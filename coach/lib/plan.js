@@ -7,11 +7,11 @@
  *    line, high / low side using the putt's read) and the test's own notes. Rounds and test agreeing = the strongest focus.
  *    v233: a chip or lag putt that finishes inside 3 ft is a good result, not a miss. Recent shots count more (45-day half-life).
  *    Every note says where it comes from, and the latest round is checked against the window: "may be turning around" / "new".
- * 3. MOMENTUM – Trends: slipping areas get more, areas that respond to practice a little more.
+ * 3. MOMENTUM – Trends: areas that slipped over the last 3 rounds (against the 10 before) get more.
  * 4. FEEDBACK – "off" sessions keep an area in; "great" every time on plain reps → try a game / pressure version.
  * 5. COACH – lesson homework stays at the top: ~4 weeks after a big change, ~2 after a fine-tune.
  * TIME – the budget is your average week over the last 30 days. Each area gets a share by need; every day it's needed and
- *    not practised its OWED time builds (recent days count more); logging practice pays it off and it drops down. Missed
+ *    not practiced its OWED time builds (recent days count more); logging practice pays it off and it drops down. Missed
  *    for a week → it climbs to the top. Extra time is a small credit (at most a week of that area's share). One long session
  *    counts a little less than the same time spread out. Practice changes the order, not the problems – a need stays until
  *    rounds or the next test show it's better.
@@ -135,7 +135,7 @@
     // chipping: leaving it short or running it past (v233: holed or finished inside 3 ft = a good chip, not counted)
     detect(ent(recent('chip'), function (x) { return good(x.s) ? null : has(x.s.dir, 'short') ? 0 : has(x.s.dir, 'long') ? 1 : null; }),
       { k: 'chip', noun: 'chips', rnoun: 'chips', words: ['short', 'long'], min: 5, focus: function (s) { return 'Chips finishing ' + SL[s]; },
-        why: function (s, x, n) { return x + ' of ' + n + ' chips finished ' + (s ? 'past' : 'short of') + ' the hole'; }, fam: function (s) { return 'chip:' + SL[s]; } });
+        why: function (s, x, n) { return x + ' of ' + n + ' chips finished ' + (s ? 'long of' : 'short of') + ' the hole'; }, fam: function (s) { return 'chip:' + SL[s]; } });
     // bunker: still in the sand
     var B = recent('bunker'), stay = B.filter(function (x) { return (x.s.end || {}).lie === 'bunker'; }).length;
     if (B.length >= 4 && stay >= 2 && stay / B.length >= 0.25) push('bunker', 'Getting out first time', stay + ' of ' + B.length + ' bunker shots stayed in the sand', 0.6 + stay / B.length * 0.4, B.length + 4, 'bunker:in the sand', { source: srcText('bunker shots', ent(B, function () { return null; })) });
@@ -227,7 +227,7 @@
     var TR = {}; ((ctx.trends && ctx.trends.areas) || []).forEach(function (t) { TR[t.k] = t; });
     var L21 = logs.filter(function (e) { return now - Date.parse(e.date) <= 21 * DAY; });
     keys.forEach(function (k) { var a = A[k], t = TR[TREND_K[k]], m = 1, notes = [];
-      if (t && t.ok && t.heading) { m *= 1.3; notes.push('slipping in Trends'); } else if (t && t.ok && t.link) m *= 1.1;
+      if (t && t.look && t.look.dir === 'worse') { m *= 1.3; notes.push('slipped in your last 3 rounds'); } // v345: from real rounds, not a forecast
       var mine = L21.filter(function (e) { return e.spoke === k; }), off = mine.filter(function (e) { return e.feel === 'off'; }).length, great = mine.filter(function (e) { return e.feel === 'great'; }).length;
       if (off >= 2 && !great) { m *= 1.1; notes.push('your last sessions felt off'); }
       a.typeTip = mine.length >= 3 && great >= Math.ceil(mine.length * 0.67) && mine.every(function (e) { return !e.type || e.type === 'reps'; }) ? 'Feels easy on plain reps – try a game or pressure version' : '';
@@ -284,7 +284,7 @@
       if (!a.why) a.source = a.lost >= 0.15 ? rsrc : ld == null || ld >= 10 ? 'From your practice log' : a.notes.length ? 'From Trends' : '';
       if (!a.why && a.recNeed === 1 && a.lost < 0.15) { a.source = rsrc; a.why = 'Fine on average – but not in your last round'; }
       if (!a.why) a.why = a.lost >= 0.15 ? 'About ' + (Math.round(a.lost * 10) / 10).toFixed(1) + ' strokes a round lost here' + (a.notes.length ? ' – ' + a.notes.join(', ') : '') :
-        ld == null ? 'Not practised yet – a little keeps it sharp' : ld >= 10 ? 'Not practised in ' + ld + ' days – a little keeps it sharp' : a.notes.length ? cap(a.notes.join(', ')) : '';
+        ld == null ? 'Not practiced yet – a little keeps it sharp' : ld >= 10 ? 'Not practiced in ' + ld + ' days – a little keeps it sharp' : a.notes.length ? cap(a.notes.join(', ')) : '';
       return { k: k, name: a.name, focus: c ? 'Coach: ' + (c.what || 'lesson') + (c.coach ? ' (' + c.coach + ')' : '') : a.focus, why: c ? 'Lesson homework from ' + new Date(Date.parse(c.date)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + (c.change === 'big' ? ' – a big change takes reps' : '') + (a.focus !== GENERIC[k] ? '. The numbers: ' + a.focus.toLowerCase() : '') : a.why,
         source: c ? 'From your lesson log' : a.source || '', rec: c ? null : a.rec || null,
         fam: c ? '' : a.fam || '', sub: a.sub || '', // v280: for the drill

@@ -2961,16 +2961,11 @@
 .appui .trchart { display: block; width: 100%; height: auto; }
 .appui .trchart .trax { font-size: 9.5px; fill: #5b6b78; font-weight: 600; } .appui .trchart .trax.now { fill: #17301f; }
 .appui .trchart .trpl { font-size: 10.5px; font-weight: 700; fill: #23384d; } .appui .trchart .trpl.pr { fill: #2c5aa0; }
-.appui .trchart .trslip { fill: rgba(208, 96, 79, .15); } .appui .trchart .trfuture { fill: rgba(255, 255, 255, .35); } .appui .trchart .trfuture.bad { fill: rgba(208, 96, 79, .10); }
 .appui .trchart .trzero, .appui .trchart .trbase { stroke: rgba(40, 60, 80, .28); stroke-width: 1; }
 .appui .trchart .trnorm { stroke: #17301f; stroke-dasharray: 4 3; opacity: .4; } .appui .trchart .trnormp { stroke: #2c5aa0; stroke-dasharray: 4 3; opacity: .5; }
 .appui .trchart .trsg { fill: none; stroke: #17301f; stroke-width: 2.3; stroke-linejoin: round; stroke-linecap: round; } .appui .trchart .trdot { fill: #17301f; opacity: .28; }
 .appui .trchart .trpr { fill: none; stroke: #4a7fd0; stroke-width: 2.3; stroke-linejoin: round; stroke-linecap: round; } .appui .trchart .trdotp { fill: #4a7fd0; opacity: .38; }
-.appui .trchart .trband { fill: rgba(74, 127, 208, .13); } .appui .trchart .trup { fill: none; stroke: #1f9d55; stroke-width: 1.6; } .appui .trchart .trdn { fill: none; stroke: #d0604f; stroke-width: 1.6; }
 .appui .trchart .trup.thin, .appui .trchart .trdn.thin { stroke-width: 1.3; }
-.appui .trchart .trmid { fill: none; stroke: #17301f; stroke-width: 2.3; stroke-dasharray: 6 4; stroke-linejoin: round; } .appui .trchart .trprmid { fill: none; stroke: #4a7fd0; stroke-width: 2.1; stroke-dasharray: 6 4; }
-.appui .trchart .trtoday { stroke: #17301f; opacity: .3; }
-.appui .trchart .trtag { font-size: 9.5px; font-weight: 700; fill: #17301f; } .appui .trchart .trtag.up { fill: #1f6b3a; } .appui .trchart .trtag.down, .appui .trchart .trtag.bad { fill: #b0473f; }
 .appui .trchart .trgrid2 { stroke: rgba(40, 60, 80, .09); stroke-width: 1; }
 .appui .trcard .trcat { font-size: 18px; margin: 0 2px 4px; }
 .appui .trrow { padding: 6px 0 2px; } .appui .trrow + .trrow { border-top: 1px solid rgba(23, 48, 31, .08); }
@@ -2990,19 +2985,11 @@
 /* v195: Trends – patience line, countdown cards, lessons, expected dips (amber, not red) */
 .appui .trpatience { margin: 0 4px 10px; font-size: 13px; line-height: 1.4; color: #2f5a44; font-weight: 500; }
 .appui .trcard2 .trh span.exp, .appui .trcard2 .trh span.trsoon { color: #a06a12; }
-.appui .trcard2.trearly .trfoot { margin-top: 4px; }
 .appui .trprog { height: 6px; margin: 2px 6px 0; border-radius: 999px; background: rgba(23, 48, 31, .1); overflow: hidden; }
 .appui .trprog i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4f9d6d, #1f6f4a); }
-.appui .trchart .trslip.exp { fill: rgba(222, 160, 40, .16); } .appui .trchart .trdip { fill: rgba(222, 160, 40, .14); }
-.appui .trchart .trtag.exp { fill: #a06a12; }
 .appui .trchart .trles { stroke: #0f7a83; stroke-width: 1; stroke-dasharray: 2 3; } .appui .trchart .trles.big { stroke-width: 1.6; stroke-dasharray: none; }
 .appui .trchart .trlestx { font-size: 8.5px; font-weight: 700; fill: #0b5f66; }
 /* v196: Trends – the band is confidence (red → amber → green); no colour for better / worse */
-.appui .trchart .trband.low { fill: rgba(208, 96, 79, .22); } .appui .trchart .trband.mid { fill: rgba(222, 160, 40, .24); } .appui .trchart .trband.high { fill: rgba(63, 150, 96, .24); }
-.appui .trchart .trwhat { fill: none; stroke: #6f7d88; stroke-width: 1.3; stroke-dasharray: 3 3; } .appui .trchart .trwhat.thin { stroke-width: 1.1; }
-.appui .trchart .trtag.what { fill: #4d5b66; }
-.appui .trchart .trdip { fill: rgba(15, 122, 131, .10); } .appui .trchart .trtag.exp { fill: #0b5f66; }
-.appui .trconf { margin: -2px 4px 2px; font-size: 12px; font-weight: 700; } .appui .trconf.low { color: #b0473f; } .appui .trconf.mid { color: #a06a12; } .appui .trconf.high { color: #2f7a4c; }
 .appui .trlede b.cl { color: #b0473f; } .appui .trlede b.cm { color: #a06a12; } .appui .trlede b.ch { color: #2f7a4c; }
 /* v197: tap a week's dot */
 .appui .trchart .trhit { fill: transparent; cursor: pointer; } .appui .trchart .trsel { fill: none; stroke: #17301f; stroke-width: 1.6; }
@@ -3255,8 +3242,6 @@
 .appui #cmpage .topbar #cmhome { white-space: nowrap; } .appui #cmpage .topbar .cmteam { max-width: 170px; }
 /* v218: Trends – one dashed line 3 weeks out; open dots = practice rounds; the Why line */
 .appui .trchart .trdot { opacity: .55; } .appui .trchart .trdot.pr { fill: #fff; stroke: #17301f; stroke-width: 1.3; opacity: .8; }
-.appui .trchart .trend { fill: #17301f; } .appui .trchart .trmid { stroke-width: 2.6; stroke-dasharray: 7 5; }
-.appui .trwhy b { font-weight: 700; }
 /* v221: Practice page from the top down – Your week ahead · Your game and your training · This week · More */
 .appui .wacard { position: relative; border: 2px solid #1f6f4a; padding-top: 16px; }
 .appui .wax { position: absolute; right: 12px; top: 12px; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 0; background: rgba(23, 48, 31, .08); color: #17301f; font-size: 15px; box-shadow: none; }
@@ -3436,3 +3421,89 @@
 .appui .pldrlbl { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #1f6f4a; }
 .appui .pldrill .pldrname { font-size: 15px; }
 .appui .pltext .pldrill small.pldrlv { font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #43525f; }
+
+/* v312 Putting tab: the app v325 Putting page styles (styles.css "v325 Putting analysis" block), scoped under .appui by hand – postcss not available; same rules scope-css.js applies. */
+/* ---------- v325 Putting analysis (putting.js) – My Game › Putting ---------- */
+.appui #mgqrow .qbtn { flex-direction: column; gap: 2px; min-height: 52px; font-size: 12.5px; padding: 4px 2px; } .appui #mgqrow .qbtn svg { width: 21px; height: 21px; }
+.appui .puapage .puahead { padding: 12px 12px 10px; }
+.appui .puapage .puaeye { margin: 0; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: #5b6874; }
+.appui .puapage .puat { margin: 3px 0 2px; font-size: 19px; font-weight: 600; color: #1f2d38; line-height: 1.25; }
+.appui .puapage .puasub { margin: 0 0 10px; font-size: 13.5px; color: #45525e; }
+.appui .puapage .puatiles { display: flex; gap: 6px; }
+.appui .puapage .puatiles span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 7px 2px 6px; border-radius: 12px; background: rgba(255, 255, 255, .6); border: 1px solid rgba(23, 48, 31, .08); }
+.appui .puapage .puatiles b { font-size: 19px; font-weight: 500; color: #1f2d38; font-variant-numeric: tabular-nums; }
+.appui .puapage .puatiles b.bad, .appui .puapage .puav.bad { color: #c2452f; }
+.appui .puapage .puatiles small { font-size: 10.5px; color: #5b6874; text-align: center; white-space: nowrap; }
+.appui .puapage .puaf { padding: 8px 0 7px; border-top: 1px solid rgba(23, 48, 31, .08); }
+.appui .puapage .puaf:first-of-type { border-top: 0; padding-top: 2px; }
+.appui .puapage .puaf b { display: block; font-size: 14.5px; font-weight: 600; color: #1f2d38; }
+.appui .puapage .puaf.sev2 b { color: #b23a26; } .appui .puapage .puaf.sev1 b { color: #9a6a12; } .appui .puapage .puaf.sev0 b { color: #187a42; }
+.appui .puapage .puaf p { margin: 3px 0 2px; font-size: 13px; line-height: 1.4; color: #3c4954; }
+.appui .puapage .puaf small { font-size: 12px; font-weight: 600; color: #1f73c9; }
+.appui .puapage .puagrp { margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: #5b6874; }
+.appui .puapage .puabr { display: grid; grid-template-columns: 74px 1fr 44px 26px; align-items: center; gap: 6px; padding: 3px 0; }
+.appui .puapage .puabr b { font-size: 12.5px; font-weight: 500; color: #1f2d38; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appui .puapage .puabr.none { opacity: .45; }
+.appui .puapage .puabr .cvtd { grid-area: auto; }
+.appui .puapage .puav { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; color: #1f2d38; }
+.appui .puapage .puabr small { font-size: 11px; color: #7a8692; text-align: right; }
+.appui .puapage .puanum { margin: 2px 0 6px; font-size: 13px; color: #2c3a45; }
+.appui .puapage .puastack { display: flex; height: 22px; border-radius: 7px; overflow: hidden; gap: 2px; }
+.appui .puapage .puastack i { display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 11.5px; font-weight: 600; color: #fff; min-width: 18px; }
+.appui .puapage .ps-line { background: #3b7dd8; } .appui .puapage .ps-firm { background: #9aa7b3; } .appui .puapage .ps-hot { background: #d0604f; } .appui .puapage .ps-short { background: #e0a43a; }
+.appui .puapage .puakey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 2px; font-size: 11.5px; color: #4a5866; }
+.appui .puapage .puakey span { display: inline-flex; align-items: center; gap: 5px; } .appui .puapage .puakey u { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.appui .puapage .puaverd { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #3c4954; }
+.appui .puapage .puaverd.good { color: #187a42; } .appui .puapage .puaverd.poor { color: #b23a26; } .appui .puapage .puaverd.fair { color: #9a6a12; } .appui .puapage .puaverd.few { font-weight: 400; color: #6d7a86; }
+.appui .puapage .puanote, .appui .puapage .puacov { font-size: 12px; margin: 6px 2px; }
+.appui .puapage .puacov.low { color: #9a6a12; }
+.appui .puapage .puai { width: 20px; height: 20px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid rgba(23, 48, 31, .25); background: rgba(255, 255, 255, .7); font: italic 600 12px Georgia, serif; color: #4a5866; box-shadow: none; }
+.appui .puapage .puatipb { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .65); font-size: 12.5px; line-height: 1.4; color: #3c4954; }
+.appui .puapage .puaslope { width: 100%; height: auto; display: block; }
+.appui .puapage .puazone { fill: rgba(31, 157, 85, .18); }
+.appui .puapage .puagrid { stroke: rgba(23, 48, 31, .12); stroke-width: 1; } .appui .puapage .puahole { stroke: #1d2a24; stroke-width: 1.6; }
+.appui .puapage .puatick { font-size: 9.5px; fill: #6d7a86; text-anchor: middle; } .appui .puapage .puaend { font-size: 10px; fill: #6d7a86; } .appui .puapage .puaend.r { text-anchor: end; }
+.appui .puapage .puarl { font-size: 12px; font-weight: 600; fill: #1f2d38; } .appui .puapage .puarn { font-size: 10.5px; fill: #5b6874; }
+.appui .puapage .puadot { fill: #3b7dd8; fill-opacity: .7; } .appui .puapage .puadot.hot { fill: #d0604f; } .appui .puapage .puadot.short { fill: #e0a43a; } .appui .puapage .puadot.made { fill: #1f9d55; }
+.appui .puapage .puaavg { stroke: #1f2d38; stroke-width: 3; stroke-linecap: round; } .appui .puapage .puaavg.bad { stroke: #c2452f; }
+.appui .puapage .puac { padding: 8px 0 6px; border-top: 1px solid rgba(23, 48, 31, .08); }
+.appui .puapage .puac:first-of-type { border-top: 0; padding-top: 2px; }
+.appui .puapage .puac b { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: #1f2d38; }
+.appui .puapage .puac em { font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(31, 115, 201, .14); color: #1a5fa6; }
+.appui .puapage .puac.possible em { background: rgba(120, 130, 140, .16); color: #4a5866; }
+.appui .puapage .puac ul, .appui .puapage .puac p, .appui .puapage .puaf p { font-weight: 400; }
+.appui .puapage .puac ul { margin: 4px 0 4px; padding-left: 18px; font-size: 13px; line-height: 1.4; color: #3c4954; }
+.appui .puapage .puac p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: #3c4954; } .appui .puapage .puac p span { font-weight: 600; color: #1f73c9; }
+.appui .puapage .bzcard p.muted { font-size: 13px; line-height: 1.4; }
+.appui .puapage .puacap { margin: -2px 0 8px; font-size: 12.5px; line-height: 1.35; color: #5b6874; font-weight: 400; }
+.appui .puapage .puaband { margin: 4px 0 8px; }
+.appui .puapage .puacap b { font-weight: 600; color: #1f2d38; }
+.appui .puapage .puadot.inz { fill: #1f9d55; } .appui .puapage .puarn.bad { fill: #c2452f; }
+.appui .puapage .puain { margin-top: 4px; }
+.appui .puapage .puain .bad { color: #c2452f; font-weight: 600; }
+/* v342 (Scott): speed summary – one line per count, misses split short / hole high / long with their 3-putts */
+.appui .puapage .puasum { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; row-gap: 5px; column-gap: 6px; margin: 8px 0 4px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,.08); font-size: 13.5px; color: #2c3a45; align-items: baseline; }
+.appui .puapage .puasum .r { text-align: right; } .appui .puapage .puasum .b { font-weight: 600; } .appui .puapage .puasum .sub { padding-left: 16px; color: #5b6874; }
+.appui .puapage .puasum .mut { color: #7a8794; font-size: 12px; } .appui .puapage .puasum .bad { color: #c2452f; }
+.appui .puapage .puaper { margin: 0 0 6px; }
+.appui .puapage .puaper .mgseg, .appui .puapage .puaper .stseg { margin-bottom: 6px; }
+.appui .puapage .puatour { margin: 0 0 10px; }
+.appui .puapage .mgpickfoot .primary { font-size: 15px !important; min-height: 38px; padding: 0 20px; font-weight: 600; }
+/* v313: app v331 – the putt count under each speed range (scoped by hand) */
+.appui .puapage .puaband button { line-height: 1.15; padding-top: 5px; padding-bottom: 5px; }
+.appui .puapage .puaband button small { display: block; font-size: 11px; font-weight: 500; opacity: .7; margin-top: 1px; }
+/* v313: app v331 – holed vs missed beside the hole on Speed by slope (scoped by hand) */
+.appui .puapage .puadot.made { fill: #146c3a; fill-opacity: .95; }
+.appui .puapage .puadot.side { fill: #fff; fill-opacity: 1; stroke: #1f9d55; stroke-width: 1.6; }
+.appui .puapage .puakey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 4px; font-size: 11.5px; color: #5b6874; }
+.appui .puapage .puakey span { white-space: nowrap; } .appui .puapage .puakey i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.appui .puapage .puakey i.made { background: #146c3a; } .appui .puapage .puakey i.side { background: #fff; border: 1.6px solid #1f9d55; box-sizing: border-box; } .appui .puapage .puakey i.inz { background: #1f9d55; opacity: .7; }
+.appui .puapage .puarc { font-size: 10px; font-weight: 500; fill: #7a8794; } /* v313: app v331 n= beside each slope (scoped by hand) */
+.appui .puapage .puatiles small { white-space: normal; line-height: 1.2; } /* v314: app v332 – tile labels wrap (scoped by hand) */
+/* v317: app v337 Breaking putts card (scoped by hand) */
+.appui .puapage .puahsub { font-family: var(--sans, inherit); font-size: 13px; font-weight: 500; color: #5b6874; margin-left: 4px; letter-spacing: 0; }
+.appui .puapage .puabig { font-size: 17px; } .appui .puapage .puabig span { font-size: 14px; font-weight: 500; color: #5b6874; }
+.appui .puapage .puasec { border-top: 1px solid rgba(0, 0, 0, .12); margin-top: 12px; padding-top: 4px; }
+.appui .puapage .puarowl { margin: 6px 0 4px; font-size: 14px; } .appui .puapage .puarowl span { display: inline-block; min-width: 42px; color: #5b6874; font-weight: 600; }
+.appui .puapage .puarowl small { color: #5b6874; font-size: 12px; }
+.appui .puapage .puaband button { white-space: nowrap; padding-left: 2px; padding-right: 2px; font-size: 13px; } /* v342: five distance chips fit on one line */

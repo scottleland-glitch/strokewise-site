@@ -33,6 +33,7 @@
       recent: function () { return recentDaysHTML(practiceOf(mgWho())); },
       playing: function () { var who = mgWho(); return playingCardHTML(who, mgData(who), true); },
       plan: function () { var who = mgWho(); return recsOn(who) ? planCardHTML(who, planData(who)) : ''; },
+      planItems: function () { var who = mgWho(); return recsOn(who) ? planData(who).items.filter(function (q) { return !q.optional; }).map(function (q) { return q.focus || q.name; }) : null; }, // v352: the coach report's plan line (null = the athlete turned the plan off)
       on: function () { return practiceOn(mgWho()); }, recs: function () { return recsOn(mgWho()); }
     },
     // a view-only preference held in this page's memory (never saved, never sent): e.g. Playing and practice "Compare with …"
