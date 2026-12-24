@@ -3507,3 +3507,5 @@
 .appui .puapage .puarowl { margin: 6px 0 4px; font-size: 14px; } .appui .puapage .puarowl span { display: inline-block; min-width: 42px; color: #5b6874; font-weight: 600; }
 .appui .puapage .puarowl small { color: #5b6874; font-size: 12px; }
 .appui .puapage .puaband button { white-space: nowrap; padding-left: 2px; padding-right: 2px; font-size: 13px; } /* v342: five distance chips fit on one line */
+/* app v375 (scoped by hand) */
+.appui .puapage .puaavgt { fill: #1f2d38; } .appui .puapage .puaavgt.bad { fill: #c2452f; } .appui .puapage .puakey i.short { background: #e0a43a; } .appui .puapage .puakey i.hot { background: #d0604f; } .appui .puapage .puaslope .puadot { fill-opacity: 1; }
