@@ -2460,8 +2460,8 @@
   }
   function pmissCells(st) {
     var pc = function (k) { return st.misses ? Math.round(st.pct[k]) + '%' : '–'; };
-    return '<div class="stat-grid pmcells" id="pmcells">' + stat('Left', pc('left')) + stat('Right', pc('right')) + stat('Short', pc('short')) + stat('Long (> 3 ft)', pc('long')) +
-      stat('1st putts made', st.made + '/' + st.attempts) + stat('Just long ≤ 3 ft / no dir.', st.counts.nearlong + ' / ' + st.counts.nodir) + '</div>';
+    return '<div class="stat-grid pmcells" id="pmcells">' + stat('Left', pc('left')) + stat('Right', pc('right')) + stat('Short', pc('short')) + stat('Too long', pc('long')) +
+      stat('1st putts made', st.made + '/' + st.attempts) + stat('Just long / no dir.', st.counts.nearlong + ' / ' + st.counts.nodir) + '</div>';
   }
   function pmissLegend(g) {
     return '<div class="legend pmlegend" id="pmlegend"><span><i class="ln" style="background:' + PM_MADE + '"></i>Made – black line into the hole</span>' +
@@ -2487,7 +2487,7 @@
     else show = '1st putts from <b id="pmsel">' + G.name + '</b>: <b>' + D.stats.made + '/' + D.stats.attempts + '</b> made' + pctx(D.stats.made, D.stats.attempts);
     var out = btns + head + '<p class="mapsum pmshow" id="pmshow">Map shows ' + show + '</p>';
     return out + pmissSVG(L, g) + (g === 'lag' ? '' : pmissCells(D.stats)) + pmissLegend(g) + lagBox(D.lag, all, D.rounds) +
-      '<p class="help muted">Black lines = putts that went in, curving into the hole. Red lines run from one common start (below the hole) to where the putt finished, placed around the hole by the direction and distance of the next putt: short = below the hole, long = above, left/right to the sides. Short = finished short (incl. short left/right). Long = finished more than 3 ft long. Long left/right within 3 ft count as Left/Right; straight long within 3 ft = "just long" (good speed, not counted as Long). Percentages are of misses. Only the 1st putt on each hole counts, from 10 ft and in (10 ft included) – groups: under 6 ft and 6–10 ft. Over 10 ft = lag putts (1st putts from further away – good = inside 3 ft). All putts = every putt of the round.</p>';
+      '<p class="help muted">Black lines = putts that went in, curving into the hole. Red lines run from one common start (below the hole) to where the putt finished, placed around the hole by the direction and distance of the next putt: short = below the hole, long = above, left/right to the sides. Short = finished short (incl. short left/right). Good speed = up to 12 in long from 8 ft and in, up to 18 in long from 9 ft and over. Longer than that = Too long. Long left/right with good speed count as Left/Right; straight long with good speed = "just long" (good speed, not counted as Long). Percentages are of misses. Only the 1st putt on each hole counts, from 10 ft and in (10 ft included) – groups: under 6 ft and 6–10 ft. Over 10 ft = lag putts (1st putts from further away – good = inside 3 ft). All putts = every putt of the round.</p>';
   }
   function clubTile() {
     var n = clubShots(false).length, c = {}; clubShots(false).forEach(function (x) { c[x.club] = 1; });
