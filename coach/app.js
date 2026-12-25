@@ -334,7 +334,7 @@
     else if (act === 'shotworst' && pages) { pages.SHOTS.worst = !pages.SHOTS.worst; rerender(); }
     else if (act === 'setbl' && uid) { ST.bl[uid] = v; rerender(); }
     // v378 (Scott): every putt of the round, hole by hole, on its own full screen (lib/putt-replay.js)
-    else if (act === 'puttrp' && uid && pages) { pages.withAV(uid, function (A, P, bl) { var row = P.rows.filter(function (x) { return x.id === curRound(); })[0]; if (!row || !window.PUTTRP.open(row.round, window.SG, bl, { from: el })) toast('No putts to play in this round'); }); }
+    else if (act === 'puttrp' && uid && pages) { pages.withAV(uid, function (A, P, bl) { var row = P.rows.filter(function (x) { return x.id === curRound(); })[0]; if (!row || !window.PUTTRP.open(row.round, window.SG, bl, { from: el, who: 'the athlete' })) toast('No putts to play in this round'); }); }
     else if (act === 'replay' && uid && pages) { ev.preventDefault(); avAct(uid, act, v, el); }
     else if (act === 'out') { var k = cacheKey(); API.signOut(); if (k) idbSet(k, null); ST.team = null; ST.athletes = {}; ST.sums = {}; ST.loaded = false; ST.login = { msg: 'You’re signed out.', err: '', busy: false, reset: false, email: '' }; location.hash = ''; route(); }
     else if (act === 'delask') { ST.acct = { del: true }; accountView(); focusOn('pwdel'); }
