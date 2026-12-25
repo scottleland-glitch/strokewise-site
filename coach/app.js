@@ -333,6 +333,8 @@
     else if (act === 'shotcat' && pages) { pages.SHOTS.cat = v; rerender(); }
     else if (act === 'shotworst' && pages) { pages.SHOTS.worst = !pages.SHOTS.worst; rerender(); }
     else if (act === 'setbl' && uid) { ST.bl[uid] = v; rerender(); }
+    // v378 (Scott): every putt of the round, hole by hole, on its own full screen (lib/putt-replay.js)
+    else if (act === 'puttrp' && uid && pages) { pages.withAV(uid, function (A, P, bl) { var row = P.rows.filter(function (x) { return x.id === curRound(); })[0]; if (!row || !window.PUTTRP.open(row.round, window.SG, bl, { from: el, who: 'the athlete' })) toast('No putts to play in this round'); }); }
     else if (act === 'replay' && uid && pages) { ev.preventDefault(); avAct(uid, act, v, el); }
     else if (act === 'out') { var k = cacheKey(); API.signOut(); if (k) idbSet(k, null); ST.team = null; ST.athletes = {}; ST.sums = {}; ST.loaded = false; ST.login = { msg: 'You’re signed out.', err: '', busy: false, reset: false, email: '' }; location.hash = ''; route(); }
     else if (act === 'delask') { ST.acct = { del: true }; accountView(); focusOn('pwdel'); }
@@ -340,6 +342,9 @@
     else if (act === 'forgot') { ST.login.reset = true; ST.login.err = ''; ST.login.msg = ''; ST.login.email = (document.getElementById('em') || {}).value || ST.login.email; route(); }
     else if (act === 'back') { ST.login.reset = false; ST.login.err = ''; ST.login.msg = ''; ST.login.email = (document.getElementById('em') || {}).value || ST.login.email; route(); }
   });
+  document.addEventListener('keydown', function (ev) { // putt replay: Esc closes, ← → change the hole; Tab stays inside
+    var x = window.PUTTRP && window.PUTTRP.current(); if (!x) return; var hit = { ArrowLeft: '#pprprev', ArrowRight: '#pprnext' }[ev.key];
+    if (ev.key === 'Escape') window.PUTTRP.close(); else if (hit) x.el.querySelector(hit).click(); else if (ev.key === 'Tab') { var L = [].slice.call(x.el.querySelectorAll('button')), i = L.indexOf(document.activeElement); L[(i + (ev.shiftKey ? L.length - 1 : 1)) % L.length].focus(); } else return; ev.preventDefault(); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && ST.menu) { ST.menu = false; listView(); focusOn('sortbtn'); } });
   document.addEventListener('input', function (ev) { if (ev.target.id === 'q') { ST.q = ev.target.value; var pos = ev.target.selectionStart; listView(); var q = document.getElementById('q'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} } } });
   document.addEventListener('change', function (ev) {
