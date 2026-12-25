@@ -91,7 +91,7 @@
       h += roundVsPractice(c.A, row, S);
       h += withAV(uid, function () { AV.setRound(id);
         var out = '<div class="card"><h3>Scorecard</h3><p class="sub">Hole by hole: par, length, score, strokes gained, putts, greens and fairways. Click a hole for its shots.</p>' + panel(AV.html.scorecard(r, S), 'sc') +
-          '<p><button class="btn sec" data-act="replay" data-v="0">▶ Hole replay</button> <a class="btn sec" href="' + H(uid, 'round/' + encodeURIComponent(id) + '/birdie') + '">Birdie zone</a> <a class="btn sec" id="roundreport" href="' + H(uid, 'round/' + encodeURIComponent(id) + '/report') + '">Round report (PDF)</a></p></div>';
+          '<p class="rbtns"><button class="btn sec" data-act="replay" data-v="0">▶ Hole replay</button> ' + (S.puttHoles && !S.scoreOnly ? '<button class="btn sec" id="puttreplay" data-act="puttrp">▶ Putt replay</button> ' : '') + '<a class="btn sec" href="' + H(uid, 'round/' + encodeURIComponent(id) + '/birdie') + '">Birdie zone</a> <a class="btn sec" id="roundreport" href="' + H(uid, 'round/' + encodeURIComponent(id) + '/report') + '">Round report (PDF)</a></p></div>';
         out += '<div class="grid2"><div class="card"><h3>Strokes gained by category</h3><p class="sub">This round, against ' + E(B.name) + '. Plus is better.</p>' + sgTable(S, uid, row) + '</div>' +
           '<div class="card"><h3>Same round, every benchmark</h3><p class="sub">Click a row to use that benchmark on this page.</p>' + cmpTable(r, bl, uid) + '</div></div>';
         out += '<div class="grid2 even"><div class="card"><h3>Round takeaway</h3>' + panel(AV.html.takeaway(r), 'tk') + '</div>' +
