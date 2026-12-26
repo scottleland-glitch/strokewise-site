@@ -115,6 +115,7 @@ function buildAthlete(spec, idx, now) {
   const profile = { bench: spec.bench, mode: idx === 3 ? 'log' : 'full', typical: { h: 3, r: 4 } };
   const TOUR = { 0: [4, true], 7: [12, false], 4: [45, true] }[idx]; // next tournament: days from now, big
   if (TOUR) { const d = new Date(now); d.setDate(d.getDate() + TOUR[0]); profile.tour = { date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), big: TOUR[1] }; }
+  if (process.env.CHANGE && idx === 0) { const L = rounds.slice().sort((x, y) => (x.date < y.date ? -1 : 1)), r0 = L[Math.max(1, L.length - 5)]; profile.changes = [{ id: 'gc-1', date: String(r0.date).slice(0, 10), player: spec.name, what: 'Left-hand low', areas: ['putt'] }]; } // v382
   return { name: spec.name, rounds, tests, practice, profile };
 }
 function roundHoles(r, form) { const h = []; for (let i = 0; i < 18; i++) h.push(simHole(r, i, form)); return h; }

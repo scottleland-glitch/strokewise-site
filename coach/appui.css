@@ -3515,3 +3515,9 @@
 .appui #puaspeed .puakey { font-size: 10.5px; gap: 3px 10px; } .appui #puaspeed .puakey svg { vertical-align: -1.5px; } .appui #puaspeed .puanote { font-size: 10.5px; }
 .appui #puaspeed .puasum { font-size: 12px; row-gap: 3px; margin-top: 6px; padding-top: 6px; } .appui #puaspeed .puasum .mut { font-size: 10.5px; }
 .appui .puapage #puaspeed .puaband button { font-size: 12px !important; min-height: 32px; } .appui #puaspeed .puaband button small { font-size: 10px; }
+/* v382 game changes: a flag on the charts, before and after (from the app) */
+.appui .chgtint { fill: #17301f; opacity: .05; } .appui .chgtint.up { fill: #1f8a4c; opacity: .13; } .appui .chgtint.down { fill: #b0473f; opacity: .1; }
+.appui .chgln { stroke: #c2551b; stroke-width: 1.4; } .appui .chgfl { fill: #c2551b; } .appui .chgtx { font-size: 10px; font-weight: 700; fill: #a34312; }
+.appui .chglv { stroke: #17301f; stroke-width: 1.6; stroke-dasharray: 5 3; opacity: .55; } .appui .chglv.after { opacity: 1; stroke-width: 2.2; } .appui .chglv.after.up { stroke: #1f8a4c; } .appui .chglv.after.down { stroke: #b0473f; }
+.appui .chgsay { display: flex; align-items: center; gap: 10px; margin: 6px 4px 4px; font-size: 13px; line-height: 1.35; color: #2c3d33; text-align: left; } .appui .chgsay .chgd { flex: none; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; } .appui .chgsay .chgd.up { color: #1b7a43; } .appui .chgsay .chgd.down { color: #b0473f; }
+.appui .chgrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid rgba(23,48,31,.12); } .appui .chgrow b { display: block; font-size: 15px; } .appui .chgrow small { font-size: 12.5px; color: #4a5866; }
