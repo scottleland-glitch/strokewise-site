@@ -34,6 +34,11 @@
       var d = new Date(t0); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); var ticks = 0;
       while (d.getTime() < t1 && ticks < 14) { var x = X(d.getTime()); s += '<line x1="' + x + '" y1="' + P.t + '" x2="' + x + '" y2="' + (h - P.b) + '" stroke="#eef0ec"/><text x="' + x + '" y="' + (h - 8) + '" text-anchor="middle" font-size="11.5" fill="#4a5d50">' + MON[d.getMonth()] + '</text>'; d = new Date(d.getFullYear(), d.getMonth() + 1, 1); ticks++; }
     }
+    // v382: o.marks = [{ t, what, t0, before, after, tone: 'up' | 'down' | '' }] – game changes; the time since the newest one is tinted
+    var MK = (o.marks || []).filter(function (m) { return m.t > t0 && m.t < t1; }), nw = MK[MK.length - 1], xs = MK.map(function (m) { return X(m.t); }), LB = root.CHANGES ? root.CHANGES.labels(xs, 110) : {};
+    if (nw && nw.after != null && nw.before != null) { var tc = nw.tone === 'up' ? '#1f8a4c' : nw.tone === 'down' ? '#b0473f' : '#14271a', ln = function (a, b, v, c, op) { return '<line x1="' + a + '" x2="' + b + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + c + '" stroke-width="' + (small ? 1.5 : 2.2) + '" stroke-dasharray="6 4" opacity="' + op + '"/>'; };
+      s += '<rect x="' + X(nw.t) + '" y="' + P.t + '" width="' + (w - P.r - X(nw.t)) + '" height="' + (h - P.t - P.b) + '" fill="' + tc + '" opacity=".09"/>' + ln(X(Math.max(t0, nw.t0)), X(nw.t), nw.before, '#14271a', '.55') + ln(X(nw.t), w - P.r, nw.after, tc, '1'); }
+    MK.forEach(function (m, i) { var x = xs[i], L = x > w * 0.7; s += '<line x1="' + x + '" x2="' + x + '" y1="' + (P.t - 4) + '" y2="' + (h - P.b) + '" stroke="#c2551b" stroke-width="' + (small ? 1 : 1.5) + '"><title>' + esc(m.what) + '</title></line>' + (!small && LB[i] ? '<text x="' + (x + (L ? -6 : 6)) + '" y="' + (P.t + 4) + '" text-anchor="' + (L ? 'end' : 'start') + '" font-size="12" font-weight="700" fill="#a34312">' + esc(m.what) + '</text>' : ''); });
     if (o.zero) s += '<line x1="' + P.l + '" y1="' + Y(0) + '" x2="' + (w - P.r) + '" y2="' + Y(0) + '" stroke="#14271a" stroke-width="' + (small ? 1 : 1.5) + '" stroke-dasharray="4 4" opacity=".6"/>';
     o.series.forEach(function (S) {
       var pts = S.pts.filter(function (p) { return p.v != null; });

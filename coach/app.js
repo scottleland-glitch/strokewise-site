@@ -209,20 +209,24 @@
     h += '<p class="note"><a href="' + H(CUR, 'rounds') + '">Open all ' + all.length + ' rounds ›</a>' + (all.length > 12 ? ' · <button class="linkbtn" data-act="showall">' + (ST.showAll ? 'Show the latest 12' : 'Show 12 more') + '</button>' : '') + '</p>';
     return h + '<p class="note">Strokes gained per round, by skill. The six skills add up to the round’s total.</p>';
   }
-  function trendsHTML(D) {
+  // v382: the athlete's game changes for a chart. pts = [{ t, v }], spokes = that chart's part of the game (null = all of it), low = lower is better
+  function gameMarks(A, pts, spokes, low) { var C = window.CHANGES; if (!C || !A) return []; var L = C.forSpokes(C.list(A.profile && A.profile.changes || [], window.MYGAME.validPractice(A.practice || [])), spokes), P = pts.filter(function (p) { return p.v != null; });
+    return L.map(function (c, i) { var E = C.effect(P, L, i); return { t: c.t, what: c.what, t0: E.t0, before: E.before, after: E.after, tone: E.d == null || E.steady ? '' : (low ? E.d < 0 : E.d > 0) ? 'up' : 'down' }; }); }
+  function trendsHTML(D, uid) {
+    var A = ST.athletes[uid], gm = function (f, sp, low) { return gameMarks(A, D.series.map(function (p) { return { t: p.t, v: f(p) }; }), sp, low); };
     var S = D.series; if (S.length < 2) return '<p class="muted">Charts start after two finished rounds.</p>';
     var tip = function (p, v) { return fd(p.t, true) + ' · ' + p.course + ' · ' + v; };
-    var score = CH.line({ label: 'Score per round', yFmt: function (v) { return Math.round(v); }, series: [
+    var score = CH.line({ marks: gm(function (p) { return p.strokes; }, null, true), label: 'Score per round', yFmt: function (v) { return Math.round(v); }, series: [
       { pts: S.map(function (p) { return { t: p.t, v: p.strokes, tip: tip(p, p.strokes) }; }), dots: true, line: false, color: '#9bb7a5' },
       { pts: S.map(function (p, i) { return { t: p.t, v: D.scoreAvg[i] }; }), color: '#0b5d1e' }] });
-    var sg = CH.line({ label: 'Strokes gained per round', zero: true, yFmt: function (v) { return CALC.fmtSG(v); }, series: [
+    var sg = CH.line({ marks: gm(function (p) { return p.sg18; }, null), label: 'Strokes gained per round', zero: true, yFmt: function (v) { return CALC.fmtSG(v); }, series: [
       { pts: S.map(function (p) { return { t: p.t, v: p.sg18, tip: tip(p, CALC.fmtSG(p.sg18)) }; }), dots: true, line: false, color: '#9bb7a5' },
       { pts: S.map(function (p, i) { return { t: p.t, v: D.sgAvg[i] }; }), color: '#0b5d1e' }] });
     // v240 (Scott): every SG chart has the same line – dots are rounds, the line is the average of the last 3 rounds with shots in that skill
     var minis = CALC.CATS.map(function (c) {
       var pts = S.map(function (p) { return { t: p.t, v: p.cats[c.k], tip: tip(p, CALC.fmtSG(p.cats[c.k])) }; }), vals = pts.filter(function (p) { return p.v != null; }).slice(-D.lineN).map(function (p) { return p.v; });
       var avg = vals.length ? vals.reduce(function (t, x) { return t + x; }, 0) / vals.length : null;
-      return '<div class="mini"><b>' + c.name + '</b><span>' + (avg == null ? '–' : sgHTML(avg)) + '</span>' + CH.line({ small: true, w: 300, h: 70, zero: true, label: c.name + ' per round', series: [
+      return '<div class="mini"><b>' + c.name + '</b><span>' + (avg == null ? '–' : sgHTML(avg)) + '</span>' + CH.line({ small: true, marks: gm(function (p) { return p.cats[c.k]; }, c.spokes), w: 300, h: 70, zero: true, label: c.name + ' per round', series: [
         { pts: pts, dots: true, line: false, color: '#9bb7a5' }, { pts: S.map(function (p, i) { return { t: p.t, v: D.catAvg[c.k][i] }; }), color: '#1f6f4a', width: 2 }] }) + '</div>'; }).join('');
     return '<div class="charts"><div><h3>Score</h3><p class="sub">Lower is better. Dots are rounds (18 holes), the line is the average of the last 3.</p>' + score + '</div><div><h3>Strokes gained</h3><p class="sub">Per 18 holes. Dots are rounds, the line is the average of the last 3. Above the dashed line beats the benchmark.</p>' + sg + '</div></div>' +
       '<h3 style="margin-top:22px">By skill</h3><p class="sub">Strokes gained per 18 holes. Dots are rounds; the line and the number are the average of the last 3 rounds with shots in that skill.</p><div class="minis">' + minis + '</div>';
@@ -238,7 +242,7 @@
   var pages = null;
   function athletePage(uid, parts, query) {
     var A = ST.athletes[uid], s = sums().filter(function (x) { return x.uid === uid; })[0], R;
-    if (!pages) pages = window.COACHPAGES({ ST: ST, toast: toast, rerender: rerender, CALC: CALC, CH: CH, E: E, LIBS: LIBS, fd: fd, par: par, sgHTML: sgHTML, hm: hm, seenFor: seenFor, markItem: markItem, detail: function (u) { return CALC.detail(ST.athletes[u], LIBS, { period: 'all', seen: seenFor(u) }); }, trendsHTML: trendsHTML });
+    if (!pages) pages = window.COACHPAGES({ gameMarks: gameMarks, ST: ST, toast: toast, rerender: rerender, CALC: CALC, CH: CH, E: E, LIBS: LIBS, fd: fd, par: par, sgHTML: sgHTML, hm: hm, seenFor: seenFor, markItem: markItem, detail: function (u) { return CALC.detail(ST.athletes[u], LIBS, { period: 'all', seen: seenFor(u) }); }, trendsHTML: trendsHTML });
     try { R = pages.render(uid, parts, query); } catch (e) { if (window.console) console.error(e); $app.innerHTML = '<div class="wrap dash"><p class="msg err">Couldn’t show this page.</p><p><a href="' + H(uid) + '">Back to ' + E(A.name) + '</a></p></div>'; return; }
     if (!R) { location.hash = H(uid); return; }
     var title = { rounds: 'Rounds', stats: 'Stats', mygame: 'My Game', trends: 'Trends', practice: 'Practice', tests: 'Tests', reports: 'Reports', dispersion: 'Dispersion', putting: 'Putting', overview: 'Overview' }[R.tab] || '';
@@ -263,7 +267,7 @@
       '<div class="card"><h3>Shape of the game</h3><p class="sub">Further out is better. The dashed ring is the benchmark.</p><div class="radarwrap">' + (D.rounds ? LIBS.MYGAME.radarSVG(D.radar.cur, D.radar.prev, { R: 96, aria: 'Shape of ' + A.name + '’s game' }) : '<p class="muted">Needs a finished round.</p>') +
       '<div class="legend"><span><i style="background:#1f9d55"></i>Now</span>' + (D.radar.prev ? '<span><i style="background:#8a9a8f"></i>' + (D.radar.prev.usual ? 'Usual' : 'Year before') + '</span>' : '') + '</div></div></div></div>';
     h += '<div class="sec"><div class="card"><h3>Rounds</h3><p class="sub">Every finished round, newest first.</p>' + roundsHTML(D) + '</div></div>';
-    h += '<div class="sec"><div class="card"><h3>Trends over time</h3><p class="sub">All finished rounds.</p>' + trendsHTML(D) + '</div></div>';
+    h += '<div class="sec"><div class="card"><h3>Trends over time</h3><p class="sub">All finished rounds.</p>' + trendsHTML(D, uid) + '</div></div>';
     h += '<div class="grid2 even"><div class="card"><h3>Short game tests</h3><p class="sub">A fixed check of putting, chipping, bunker play and wedges.</p>' + testsHTML(D, A) + '</div>' +
       '<div class="card"><h3>Strokes lost vs practice time</h3><p class="sub">' + periodName(ST.period) + '. Where strokes are lost next to where the time goes.</p>' + practiceHTML(D, A) + '</div></div>';
     $app.innerHTML = h + '</div>' + footer();

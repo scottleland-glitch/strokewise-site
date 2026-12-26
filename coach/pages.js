@@ -67,7 +67,7 @@
           CATS.map(function (k) { return '<td>' + (r.cats[k.k].n ? sgv(r.cats[k.k].sg * 18 / r.holes) : '<span class="muted">–</span>') + '</td>'; }).join('') +
           '<td>' + r.putts + '</td><td>' + (r.gir == null ? '–' : Math.round(r.gir) + '%') + '</td><td>' + (S.fwTotal ? Math.round(100 * S.fwHit / S.fwTotal) + '%' : '–') + '</td></tr>'; });
       h += '</tbody></table></div><p class="note">SG is per 18 holes; the six skills add up to it. Putts is per round. FIR is fairways hit. <a href="' + H(uid, 'compare') + '">Compare best and worst rounds</a></p></div>';
-      var D = X.detail(uid); h += '<div class="card"><h3>Score and strokes gained over time</h3>' + X.trendsHTML(D) + '</div>';
+      var D = X.detail(uid); h += '<div class="card"><h3>Score and strokes gained over time</h3>' + X.trendsHTML(D, uid) + '</div>';
       return h;
     }
 
@@ -205,7 +205,7 @@
       var series = D.series.filter(function (p) { return p.v != null; });
       h += '<div class="tilesm">' + tile('Last 5 rounds', D.avg5 == null ? '–' : sgv(D.avg5), 'SG per 18 holes') + tile('Usual', D.usual == null ? '–' : sgv(D.usual), 'the 20 rounds before') +
         tile('Change', D.delta == null ? '–' : arrowSG(D.delta) + ' ' + sgv(D.delta), 'vs usual') + tile('Shots', D.shots, 'last 20 rounds') + tile('Practice', MG && D.m30 ? X.hm(D.m30) : '0m', 'last 30 days · ' + X.hm(D.m90) + ' in 90') + '</div>';
-      h += '<div class="card"><h3>' + C.name + ' per round</h3><p class="sub">Strokes gained per 18 holes. Dots are rounds, the line is the average of the last 3. Click a round in the table for its shots.</p>' + CH.line({ label: C.name + ' per round', zero: true, yFmt: function (v) { return CALC.fmtSG(v); }, series: [{ pts: series.map(function (p) { return { t: p.t, v: p.v, tip: fd(p.t, true) + ' · ' + p.course + ' · ' + CALC.fmtSG(p.v) }; }), dots: true, line: false, color: '#9bb7a5' },
+      h += '<div class="card"><h3>' + C.name + ' per round</h3><p class="sub">Strokes gained per 18 holes. Dots are rounds, the line is the average of the last 3. Click a round in the table for its shots.</p>' + CH.line({ marks: X.gameMarks(c.A, series, C.spokes), label: C.name + ' per round', zero: true, yFmt: function (v) { return CALC.fmtSG(v); }, series: [{ pts: series.map(function (p) { return { t: p.t, v: p.v, tip: fd(p.t, true) + ' · ' + p.course + ' · ' + CALC.fmtSG(p.v) }; }), dots: true, line: false, color: '#9bb7a5' },
         { pts: (function () { var seen = []; return series.map(function (p) { if (p.v == null) return { t: p.t, v: null }; seen.push(p.v); var L = seen.slice(-3); return { t: p.t, v: L.reduce(function (a, b) { return a + b; }, 0) / L.length }; /* v244: from the first round */ }); })(), color: '#1f6f4a', width: 2.5 }] }) + '</div>'; // v240: dots are rounds, the line the average of the last 3
       h += '<div class="grid2 even"><div class="card"><h3>Worst shots</h3><p class="sub">The 12 costliest ' + C.name.toLowerCase() + ' shots in the last 20 rounds.</p>' + shotList(uid, D.worst) + '</div><div class="card"><h3>Best shots</h3><p class="sub">The 5 best.</p>' + shotList(uid, D.best) + '</div></div>';
       h += '<div class="card"><h3>Rounds</h3><div class="scroll"><table class="rt"><thead><tr><th>Date</th><th class="l">Course</th><th>Shots</th><th>SG</th><th>SG per 18</th></tr></thead><tbody>' + D.rows.slice(0, 30).map(function (r) { var u = H(uid, 'round/' + encodeURIComponent(r.id));
