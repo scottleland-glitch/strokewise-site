@@ -13,7 +13,7 @@
     var H = function (uid, rest) { return '#/a/' + encodeURIComponent(uid) + (rest ? '/' + rest : ''); };
     var RS = { sort: 'date', dir: -1, play: 'all' }, PS = { skill: 'all', fresh: false }, SHOTS = { cat: 'all', worst: false };
     var LINE_OF = {}; (T.LINES || []).forEach(function (l) { LINE_OF[l.k] = l; });
-    var CAT_NAME = { tee: 'Off the tee', approach: 'Approach', short: 'Short game', bunker: 'Bunker', putting: 'Putting' };
+    var CAT_NAME = { tee: 'Off the tee', approach: 'Approach', short: 'Around the green', putting: 'Putting' };
     var READ = { up: 'Uphill', flat: 'Flat', down: 'Downhill' }, BRK = { l: 'breaks left', s: 'straight', r: 'breaks right' };
     var DIRW = { left: 'Left', right: 'Right', long: 'Long', short: 'Short', longleft: 'Long left', longright: 'Long right', shortleft: 'Short left', shortright: 'Short right' };
 
@@ -124,24 +124,24 @@
     }
     function puttBrk(r) { var x = AV.html.puttBrk(r); return x ? panel(x, 'pb') : ''; }
     function sgTable(S, uid, row) {
-      var max = Math.max(1, Math.max.apply(null, ['tee', 'approach', 'short', 'bunker', 'putting'].map(function (k) { return Math.abs(S.cats[k].sg); })));
+      var max = Math.max(1, Math.max.apply(null, ['tee', 'approach', 'short', 'putting'].map(function (k) { return Math.abs(S.cats[k].sg); })));
       var h = '<table class="rt cats"><thead><tr><th class="l">Category</th><th>Shots</th><th>SG</th><th class="barcol"></th></tr></thead><tbody>';
-      ['tee', 'approach', 'short', 'bunker', 'putting'].forEach(function (k) { var c = S.cats[k], w = Math.min(50, Math.abs(c.sg) / max * 50);
+      ['tee', 'approach', 'short', 'putting'].forEach(function (k) { var c = S.cats[k], w = Math.min(50, Math.abs(c.sg) / max * 50);
         h += '<tr><td class="l">' + CAT_NAME[k] + '</td><td>' + c.n + '</td><td>' + (c.n ? sgv(c.sg, 2) : '<span class="muted">–</span>') + '</td><td class="barcol"><div class="track sm">' + (c.n ? '<u class="' + (c.sg < 0 ? 'n' : 'p') + '" style="' + (c.sg < 0 ? 'right' : 'left') + ':50%;width:' + w + '%"></u>' : '') + '</div></td></tr>'; });
-      return h + '<tr class="tot"><td class="l"><b>Total</b></td><td>' + ['tee', 'approach', 'short', 'bunker', 'putting'].reduce(function (t, k) { return t + S.cats[k].n; }, 0) + '</td><td>' + sgv(S.sgTotal, 2) + '</td><td></td></tr></tbody></table>';
+      return h + '<tr class="tot"><td class="l"><b>Total</b></td><td>' + ['tee', 'approach', 'short', 'putting'].reduce(function (t, k) { return t + S.cats[k].n; }, 0) + '</td><td>' + sgv(S.sgTotal, 2) + '</td><td></td></tr></tbody></table>';
     }
     function cmpTable(r, bl, uid) {
-      var h = '<div class="scroll"><table class="rt cmp"><thead><tr><th class="l">Benchmark</th><th>Tee</th><th>App</th><th>Short</th><th>Sand</th><th>Putt</th><th>Total</th></tr></thead><tbody>';
+      var h = '<div class="scroll"><table class="rt cmp"><thead><tr><th class="l">Benchmark</th><th>Tee</th><th>App</th><th>ARG</th><th>Putt</th><th>Total</th></tr></thead><tbody>';
       SG.BASELINES.forEach(function (b) { var S = SG.summarize(r, b.id);
-        h += '<tr class="clk' + (b.id === bl ? ' cur' : '') + '" data-act="setbl" data-v="' + b.id + '" tabindex="0"><td class="l">' + E(b.name) + (b.status === 'estimated' ? '<sup>est</sup>' : '') + '</td>' + ['tee', 'approach', 'short', 'bunker', 'putting'].map(function (k) { return '<td>' + sgv(S.cats[k].sg) + '</td>'; }).join('') + '<td><b>' + sgv(S.sgTotal) + '</b></td></tr>'; });
+        h += '<tr class="clk' + (b.id === bl ? ' cur' : '') + '" data-act="setbl" data-v="' + b.id + '" tabindex="0"><td class="l">' + E(b.name) + (b.status === 'estimated' ? '<sup>est</sup>' : '') + '</td>' + ['tee', 'approach', 'short', 'putting'].map(function (k) { return '<td>' + sgv(S.cats[k].sg) + '</td>'; }).join('') + '<td><b>' + sgv(S.sgTotal) + '</b></td></tr>'; });
       return h + '</tbody></table></div><p class="note"><sup>est</sup> estimated benchmark.</p>';
     }
     function byDist(S) {
-      var groups = [['Approach', SG.APPR_BUCKETS.map(function (b) { return b.id; })], ['Short game', [SG.SHORT_BUCKET]], ['Bunker', [SG.BUNKER_BUCKET]], ['Putting', ['0-5 ft', '5-15 ft', '15-30 ft', '30+ ft']]];
+      var groups = [['Approach', SG.APPR_BUCKETS.map(function (b) { return b.id; })], ['Around the green', [SG.SHORT_BUCKET]], ['Putting', ['0-5 ft', '5-15 ft', '15-30 ft', '30+ ft']]];
       var h = '<div class="scroll"><table class="rt bydist"><thead><tr><th class="l">From</th><th>Shots</th><th>SG</th><th>Avg to pin after</th></tr></thead><tbody>';
       groups.forEach(function (g) { h += '<tr class="grp"><td colspan="4">' + g[0] + '</td></tr>'; g[1].forEach(function (b) { var c = S.buckets[b], ap = g[0] === 'Approach';
         h += '<tr><td class="l">' + b + '</td><td>' + c.n + '</td><td>' + (c.n ? sgv(c.sg, 2) : '<span class="muted">–</span>') + '</td><td>' + (ap ? (c.proxN ? Math.round(c.proxFt) + ' ft' : '–') : '') + '</td></tr>'; }); });
-      return h + '</tbody></table></div><p class="note">Approach is every shot from more than 30 yd off the green. Short game is off the green from 30 yd and in. Avg to pin after: feet on the green, yards × 3 off it.</p>';
+      return h + '</tbody></table></div><p class="note">Approach is every shot from more than 30 yd off the green. Around the green is off the green from 30 yd and in, plus greenside bunker shots. Avg to pin after: feet on the green, yards × 3 off it.</p>';
     }
     function readTxt(rd) { var m = /^(up|flat|down)-(l|s|r)$/.exec(rd || ''); return m ? READ[m[1]] + ', ' + BRK[m[2]] : ''; }
     function shotRow(uid, rid, hi, s, bl) {
@@ -151,7 +151,7 @@
     }
     var SHOT_HEAD = '<thead><tr><th>#</th><th class="l">From</th><th class="l">To</th><th class="l">Club</th><th class="l">Miss</th><th class="l pr">Putt read</th><th class="l ct">Category</th><th class="sgc">SG</th></tr></thead>';
     function shotsCard(uid, row, S) {
-      var r = row.round, rid = encodeURIComponent(row.id), cats = ['all', 'tee', 'approach', 'short', 'bunker', 'putting'];
+      var r = row.round, rid = encodeURIComponent(row.id), cats = ['all', 'tee', 'approach', 'short', 'putting'];
       var h = '<div class="card"><div class="cardhead"><div><h3>Every shot</h3><p class="sub">Strokes gained on each shot. Click a hole for its page.</p></div><div class="seg" role="group" aria-label="Shot filter">' +
         cats.map(function (k) { return '<button data-act="shotcat" data-v="' + k + '" class="' + (SHOTS.cat === k ? 'on' : '') + '">' + (k === 'all' ? 'All' : CAT_NAME[k]) + '</button>'; }).join('') + '</div></div>';
       if (SHOTS.worst) {

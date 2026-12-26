@@ -46,7 +46,7 @@
   function playerName() { return (localStorage.getItem(PN) || '').trim(); }
   function samePlayer(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
   var ARROW = { '': '–', long: '↑', longright: '↗', right: '→', shortright: '↘', short: '↓', shortleft: '↙', left: '←', longleft: '↖' };
-  var CAT_NAME = { tee: 'Off the tee', approach: 'Approach', short: 'Short game', bunker: 'Bunker', putting: 'Putting' };
+  var CAT_NAME = { tee: 'Off the tee', approach: 'Approach', short: 'Around the green', putting: 'Putting' };
   var rounds = load();
   var view = { screen: 'home', roundId: localStorage.getItem(CUR), hole: 0, menu: null };
   var SGTUI = SGTEST.ui({ SG: SG, view: view, tests: sgTests, saveTests: saveSgTests, players: function () { return mgPlayers(); }, me: playerName, same: samePlayer,
@@ -143,8 +143,7 @@
     ['tot', 'Total (TOT)', '#34495e', 'Every shot on the round’s finished holes.'],
     ['ott', 'Off the tee (OTT)', '#1f73c9', 'Tee shots on par 4s and 5s.'],
     ['app', 'Approach (APP)', '#2e9d4f', 'Shots from more than 30 yd that are not tee shots on par 4s and 5s (par-3 tee shots count here).'],
-    ['arg', 'Around the green (ARG)', '#e8871e', 'Shots from 30 yd and in that are not on the green (bunker shots have their own line).'],
-    ['bnk', 'Bunker (BNK)', '#c9a227', 'Shots from a greenside bunker, 50 yd and in. Fairway bunker shots count as approach.'],
+    ['arg', 'Around the green (ARG)', '#e8871e', 'Shots from 30 yd and in that are not on the green, and greenside bunker shots (50 yd and in) – like the PGA Tour.'],
     ['putt', 'Putting (PUTT)', '#7c4dcc', 'Every stroke from the green.']];
   var ST_PCT = [ // id, title, colour, help
     ['fir', 'Fairways hit', '#1f73c9', 'Tee shots on par 4s and 5s that finished in the fairway (layups left out). A round with no par 4s or 5s has no point.'],
@@ -153,7 +152,7 @@
   var ST_NAMES = ['Eagle', 'Birdie', 'Par', 'Bogey', 'Double', 'Triple'];
   var ST_ROWS = [ // label, value of one round, decimals, kind
     ['Strokes gained – TOT', function (p) { return p.sg.tot; }, 2, 'sg'], ['Off the tee (OTT)', function (p) { return p.sg.ott; }, 2, 'sg'],
-    ['Approach (APP)', function (p) { return p.sg.app; }, 2, 'sg'], ['Around the green (ARG)', function (p) { return p.sg.arg; }, 2, 'sg'], ['Bunker (BNK)', function (p) { return p.sg.bnk; }, 2, 'sg'],
+    ['Approach (APP)', function (p) { return p.sg.app; }, 2, 'sg'], ['Around the green (ARG)', function (p) { return p.sg.arg; }, 2, 'sg'],
     ['Putting (PUTT)', function (p) { return p.sg.putt; }, 2, 'sg'], ['Score', function (p) { return p.score; }, 1], ['To par', function (p) { return p.toPar; }, 1, 'par'],
     ['Putts per round', function (p) { return p.putts; }, 1], ['Putts per GIR hole', function (p) { return p.ppg; }, 2], ['Fairways hit', function (p) { return p.fir; }, 0, 'pct'],
     ['GIR', function (p) { return p.gir; }, 0, 'pct'], ['Putts made inside 10 ft', function (p) { return p.p10; }, 0, 'pct'],
@@ -167,7 +166,7 @@
     S.holes.forEach(function (a, i) { var par = Number((r.holes[i] || {}).par); if (!a || !a.done || !dist[par]) return;
       dist[par][Math.max(0, Math.min(5, a.strokes - par + 2))]++; parN[par].n++; parN[par].s += a.strokes; });
     return { id: r.id, date: r.date, course: r.course || 'Round', bl: bl, holes: S.holesDone, score: S.strokes, toPar: S.toPar, putts: S.putts,
-      sg: { tot: sgOf('Tot'), ott: parN[4].n + parN[5].n ? sgOf('OTT') : null, arg: sgOf('ARG'), bnk: sgOf('BNK'), app: sgOf('APP'), putt: sgOf('Putt') },
+      sg: { tot: sgOf('Tot'), ott: parN[4].n + parN[5].n ? sgOf('OTT') : null, arg: sgOf('ARG'), app: sgOf('APP'), putt: sgOf('Putt') },
       fir: S.fwTotal ? 100 * S.fwHit / S.fwTotal : null, gir: S.girHoles ? 100 * S.gir / S.girHoles : null, p10: p10.pct, p10n: p10.attempts, p10m: p10.made,
       two: first.filter(function (p) { return p.holePutts === 2; }).length, three: SG.threePutts(S.puttList).three,
       ppg: girH.length ? girH.reduce(function (t, a) { return t + a.putts; }, 0) / girH.length : null, dist: dist, parN: parN,
@@ -248,7 +247,7 @@
     return s;
   }
   var ST_CH = null; // the My Game spokes behind the Stats section being drawn (null = the whole game)
-  var ST_CHOF = { driver: ['drive'], approach: ['irons', 'wedges'], putting: ['lag', 'short'], chipping: ['chip'], bunker: ['bunker'], scoring: null };
+  var ST_CHOF = { driver: ['drive'], approach: ['irons', 'wedges'], putting: ['lag', 'short'], chipping: ['chip', 'bunker'], bunker: ['bunker'], scoring: null };
   function stTrend(id, D, val, o) {
     var W = 358, H = 150, L = 34, R = 10, T = 14, B = 22, pw = W - L - R, ph = H - T - B, mode = D.mode, cmp = D.cmp;
     // v125: o.avg(list) = a weighted average (per shot / per putt) instead of the mean of the rounds; o.nOf(p) = shots behind a point;
@@ -517,14 +516,14 @@
             help: 'Of the first putts that started under 5 ft, the share holed.', avg: function (L) { var n = 0, m = 0; L.forEach(function (p) { n += p.b.putt.u5.n; m += p.b.putt.u5.made; }); return n ? 100 * m / n : null; }, nOf: function (p) { return p.b.putt.u5.n; } }) +
           stPmissSub(D); },
         [['PUTT', function (p) { return p.sg.putt; }]]],
-      ['chipping', 'Chipping', function () { var lc = { sand: '#d4a017', rough: '#3f8f3a', fairway: '#6cbf43' }, dc = ['#f0a040', '#e8871e', '#c96a0e'],
-          hc = ' Strokes gained on these shots, added up per round. The Around the green shots: off the green from ' + SG.SHORT_MAX_YD + ' yd and in – the same shots as the ARG total (greenside bunker shots are in Bunker).';
-        return sgT('arg') + brk('chbrk', 'Where chipping strokes are gained and lost', function (p) { return p.sg.arg; }, 'chipDist', SG.CHIP_BANDS) + '<p class="stgrp">By lie</p>' + SG.CHIP_LIES.map(function (L) { return bT('ch' + L.id, 'chipLie', L.id, 'From the ' + L.name.toLowerCase(), L.name, lc[L.id], L.name + (L.id === 'rough' ? ' (incl. deep rough)' : '') + '.' + hc, 'shots'); }).join('') +
-          '<p class="stgrp">By distance</p>' + SG.CHIP_BANDS.map(function (b, i) { return bT('ch' + b.id, 'chipDist', b.id, b.name.replace(/^0/, 'Up to ').replace('Up to –', 'Up to '), b.name, dc[i], (i ? 'Over ' + b.lo + ' up to ' + b.hi + ' yd' : '10 yd and in') + ', any lie.' + hc, 'shots'); }).join(''); },
+      ['chipping', 'Around the green', function () { var lc = { sand: '#d4a017', rough: '#3f8f3a', fairway: '#6cbf43' }, dc = ['#f0a040', '#e8871e', '#c96a0e'],
+          hc = ' Strokes gained on these shots, added up per round. The Around the green shots: off the green from ' + SG.SHORT_MAX_YD + ' yd and in, plus greenside bunker shots – the same shots as the ARG total.';
+        return sgT('arg') + brk('chbrk', 'Where strokes around the green are gained and lost', function (p) { return p.sg.arg; }, 'chipDist', SG.CHIP_BANDS) + '<p class="stgrp">By lie</p>' + SG.CHIP_LIES.map(function (L) { return bT('ch' + L.id, 'chipLie', L.id, 'From the ' + L.name.toLowerCase(), L.name, lc[L.id], L.name + (L.id === 'rough' ? ' (incl. deep rough)' : '') + '.' + hc, 'shots'); }).join('') +
+          '<p class="stgrp">By distance</p>' + SG.CHIP_BANDS.map(function (b, i) { return bT('ch' + b.id, 'chipDist', b.id, b.name.replace(/^0/, 'Up to ').replace('Up to –', 'Up to '), b.name, dc[i], (i === 2 ? 'Over 20 yd' : i ? 'Over ' + b.lo + ' up to ' + b.hi + ' yd' : '10 yd and in') + ', any lie.' + hc, 'shots'); }).join(''); },
         [['ARG', function (p) { return p.sg.arg; }]]],
-      // v157 Bunker: greenside bunker shots (50 yd and in) – strokes gained, sand saves, how close they finished
+      // v157 Bunker: greenside bunker shots (50 yd and in) – sand saves, out first time, how close they finished (v386: no strokes gained, those are in ARG)
       ['bunker', 'Bunker', function () {
-          return sgT('bnk') + stTrend('bnksave', D, function (p) { var b = p.b.bunker; return b.tries ? 100 * b.saves / b.tries : null; }, { title: 'Sand saves', short: 'Sand saves', color: '#c9a227', pct: true, unit: 'holes',
+          return stTrend('bnksave', D, function (p) { var b = p.b.bunker; return b.tries ? 100 * b.saves / b.tries : null; }, { title: 'Sand saves', short: 'Sand saves', color: '#c9a227', pct: true, unit: 'holes',
               help: 'Holes where you were in a greenside bunker: the share finished in 2 strokes or fewer from there (out and in, or holed from the sand), with no penalty.',
               avg: function (L) { var n = 0, m = 0; L.forEach(function (p) { n += p.b.bunker.tries; m += p.b.bunker.saves; }); return n ? 100 * m / n : null; }, nOf: function (p) { return p.b.bunker.tries; } }) +
             stTrend('bnkout', D, function (p) { var b = p.b.bunker; return b.n ? 100 * b.outN / b.n : null; }, { title: 'Out of the bunker first time', short: 'Out first time', color: '#a8841f', pct: true, unit: 'shots',
@@ -533,7 +532,7 @@
             stTrend('bnkleave', D, function (p) { var b = p.b.bunker; return b.leaveN ? b.leaveFt / b.leaveN : null; }, { title: 'Bunker shot proximity', short: 'Proximity', color: '#8a6d14', ft: true, unit: 'shots',
               help: 'How far from the hole greenside bunker shots that reached the green finished (0 when holed). Lower is better.',
               avg: function (L) { var n = 0, t = 0; L.forEach(function (p) { n += p.b.bunker.leaveN; t += p.b.bunker.leaveFt; }); return n ? t / n : null; }, nOf: function (p) { return p.b.bunker.leaveN; } }); },
-        [['BNK', function (p) { return p.sg.bnk; }], ['Saves', function (p) { var b = p.b.bunker; return b.tries ? 100 * b.saves / b.tries : null; }, 'pct']]],
+        [['Sand saves', function (p) { var b = p.b.bunker; return b.tries ? 100 * b.saves / b.tries : null; }, 'pct']]],
       ['scoring', 'Scoring', function () { return sgT('tot') + stParBar(D) + [3, 4, 5].map(function (par) { return stDist(par, D); }).join(''); },
         [['TOT', function (p) { return p.sg.tot; }], ['Score', function (p) { return p.score; }, 'n']]]];
     var op = view.stOpen || (view.stOpen = {});
@@ -1269,12 +1268,12 @@
   function scFt(v) { return v == null ? '' : String(Math.round(v * 10) / 10); }
   function scHole(h, a) {
     if (!a || !a.done) return null;
-    var par = Number(h.par) || 0, sh = a.shots, cat = { tee: null, approach: null, short: null, bunker: null, putting: null };
+    var par = Number(h.par) || 0, sh = a.shots, cat = { tee: null, approach: null, short: null, putting: null };
     sh.forEach(function (x) { cat[x.cat] = (cat[x.cat] || 0) + x.sg; });
     var putts = sh.filter(function (x) { return x.start.lie === 'green'; }), t0 = sh[0];
     var lastP = putts.length && putts[putts.length - 1].end.lie === 'holed' ? putts[putts.length - 1] : null;
     // up and down: missed the green in regulation, then a short-game shot (off the green, within 30 yd) – made if holed in 2 or fewer from there
-    var k = -1; if (!a.gir) for (var j = 0; j < sh.length; j++) if (sh[j].cat === 'short' || sh[j].cat === 'bunker') { k = j; break; } // v157: bunker shots count for up & down / sandies
+    var k = -1; if (!a.gir) for (var j = 0; j < sh.length; j++) if (sh[j].cat === 'short') { k = j; break; } // greenside bunker shots count for up & down / sandies
     var ud = null, sandy = null;
     if (k >= 0) {
       var left = sh.slice(k).reduce(function (t, x) { return t + 1 + x.penStrokes; }, 0);
@@ -1318,7 +1317,6 @@
     };
     sgRow('Tot', 'sgtot', function (d) { return d.sg; }); sgRow('OTT', 'sgott', function (d) { return d.cat.tee; });
     sgRow('APP', 'sgapp', function (d) { return d.cat.approach; }); sgRow('ARG', 'sgarg', function (d) { return d.cat.short; });
-    sgRow('BNK', 'sgbnk', function (d) { return d.cat.bunker; });
     sgRow('Putt', 'sgputt', function (d) { return d.cat.putting; });
     gname = 'stats';
     R('Putts', 'sputts', function (i, d) { return N(d ? d.putts : ''); }, function (L) { return N(L.length ? sum(L.map(function (d) { return d.putts; })) : ''); });
@@ -1458,7 +1456,7 @@
   }
   function stxPct(n, d) { return d > 0 ? '<em class="stxp"> (' + Math.round(100 * n / d) + '%)</em>' : ''; }
   function statTilesHTML(S) {
-    var PM = SG.pmissList(S.puttList), PMk = PM.filter(function (p) { return p.made; }).length, LG = SG.lagStats(S.puttList);
+    var BK = SG.statBuckets(S).bunker, PM = SG.pmissList(S.puttList), PMk = PM.filter(function (p) { return p.made; }).length, LG = SG.lagStats(S.puttList);
     var PX = SG.proxStats(S.proxList.filter(function (m) { return SG.inBucket('all', m.from); })), nc = {}; clubShots(false).forEach(function (x) { nc[x.club] = 1; }); nc = Object.keys(nc).length;
     var note = function (t) { return '<p class="stxn">' + t + '</p>'; };
     return '<div class="stat-grid stxlist" id="stattiles">' +
@@ -1470,6 +1468,8 @@
       stx('putt', 'Putts', S.putts, puttTile(S)) +
       stx('pmiss', '1st putts made inside 10 ft', PM.length ? PMk + '/' + PM.length + stxPct(PMk, PM.length) : '–', pmissTile(S)) +
       stx('lag', 'Lag putts (&gt;10 ft)', LG.attempts ? LG.inside + '/' + LG.attempts + stxPct(LG.inside, LG.attempts) : '–', lagTile(LG)) +
+      stx('sand', 'Sand saves', BK.tries ? BK.saves + '/' + BK.tries + stxPct(BK.saves, BK.tries) : '–', note('Holes where you were in a greenside bunker (50 yd and in): in the hole within 2 strokes from there.')) +
+      stx('sandprox', 'Bunker proximity', BK.leaveN ? fmtFt(BK.leaveFt / BK.leaveN) : '–', note('How far from the hole greenside bunker shots that reached the green finished, on average.')) +
       stx('club', 'Club performance', nc ? nc + (nc === 1 ? ' club' : ' clubs') : '–', clubTile()) +
       stx('pen', 'Penalty strokes', S.penalties, stat('Penalty strokes', S.penalties) + note('Penalty strokes added this round (OB, water, unplayable…).')) +
       stx('teelr', 'Tee misses L / R', S.teeLeft + ' / ' + S.teeRight, stat('Tee misses L / R', S.teeLeft + ' / ' + S.teeRight) + note('Par-4 and par-5 tee shots that missed the fairway left / right.')) + '</div>'; // v106: Missed greens L / R and short / long rows removed (data still kept: S.apprLeft/Right/Short/Over)
@@ -1498,9 +1498,9 @@
       '<p class="stnote">Strokes gained (+) or lost (-) this round, by 1st putt distance. The bars add up to the putting total' + (worst ? '. Biggest leak: ' + esc(worst.name) + ' (' + fmtSG(worst.v) + ').' : '.') + '</p></div></div>';
   }
   function compareHTML(r, bl) {
-    var cats = ['tee', 'approach', 'short', 'bunker', 'putting'];
+    var cats = ['tee', 'approach', 'short', 'putting'];
     var out = '<h3>Same round vs every benchmark</h3><p class="help muted">Strokes gained by category. Tap a row to use it.</p>' +
-      '<table class="cmp" id="cmp"><tr><th>Benchmark</th><th class="num">Tee</th><th class="num">App</th><th class="num">Short</th><th class="num">Sand</th><th class="num">Putt</th><th class="num">Total</th></tr>';
+      '<table class="cmp" id="cmp"><tr><th>Benchmark</th><th class="num">Tee</th><th class="num">App</th><th class="num">ARG</th><th class="num">Putt</th><th class="num">Total</th></tr>';
     SG.BASELINES.forEach(function (b) {
       var S = SG.summarize(r, b.id);
       out += '<tr data-act="setbl" data-v="' + b.id + '" class="' + (b.id === bl ? 'cur' : '') + '"><td>' + esc(b.name) + (b.status === 'estimated' ? '<sup>est</sup>' : '') + '</td>' +
@@ -2215,7 +2215,7 @@
       x.S.proxList.forEach(function (m) { var k = cmpBucket(m.from); if (b[k]) { b[k].girN++; if (m.hit) b[k].gir++; } }); });
     return { b: b, keys: keys, n: set.length };
   }
-  var CMP_CATS = [['tee', 'Off the tee'], ['approach', 'Approach'], ['short', 'Around green'], ['bunker', 'Bunker'], ['putting', 'Putting']];
+  var CMP_CATS = [['tee', 'Off the tee'], ['approach', 'Approach'], ['short', 'Around green'], ['putting', 'Putting']];
   function cmpAvg(L, f) { return L.length ? L.reduce(function (a, x) { return a + f(x); }, 0) / L.length : 0; }
   function cmpCatHTML(C) {
     var gaps = CMP_CATS.map(function (c) { var b = cmpAvg(C.best, function (x) { return x.S.cats[c[0]].sg; }), w = cmpAvg(C.worst, function (x) { return x.S.cats[c[0]].sg; }); return { id: c[0], name: c[1], b: b, w: w, d: w - b }; });
@@ -2310,7 +2310,7 @@
       if (!c) return ''; var b = [x + c[0], y + c[1] - 10, x + c[0] + w, y + c[1] + 2]; boxes.push(b);
       return '<text class="rplbl" x="' + f1(b[0] + 3) + '" y="' + f1(b[3] - 2) + '" font-size="10" font-weight="900" fill="' + col + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + esc(t) + '</text>'; };
     shots.forEach(function (s, i) {
-      var cat = s.cat || 'approach', col = RPC[cat] || '#333';
+      var cat = s.sand ? 'bunker' : s.cat || 'approach', col = RPC[cat] || '#333';
       if (cat === 'putting') putts.push(s);
       var endLie = s.ob ? 'ob' : s.end.lie === 'holed' ? 'holed' : s.loc === 'hazard' ? 'hazard' : s.end.lie;
       var e = s.ob ? [s.side === 'R' || /right$/.test(s.dir) ? W - 11 : 11, Math.max(cur[1] - 140, gY)]
@@ -2374,18 +2374,18 @@
     if (putts.length) {
       var arrLab = null, prev = shots[i0 - 1], sd0 = prev ? prev.dir : '', s0 = pt(ix, iy, (Number(putts[0].start.dist) || 0) * PK, prev && prev.ang != null ? prev.ang : sd0 ? SG.DIR_ANGLE[sd0] : 270);
       if (prev) { // v157 (Scott): the shot onto the green comes in from where it was played – pin-high right = 3 o'clock, not always the front
-        var fa = prev.fromAng != null ? prev.fromAng : 270, fp = pt(ix, iy, IR + 26, fa), pc2 = RPC[prev.cat] || '#333', fx = Math.max(20, Math.min(Wg - 20, fp[0])), fy = Math.max(20, Math.min(Hg - 22, fp[1]));
+        var fa = prev.fromAng != null ? prev.fromAng : 270, fp = pt(ix, iy, IR + 26, fa), pc2 = RPC[prev.sand ? 'bunker' : prev.cat] || '#333', fx = Math.max(20, Math.min(Wg - 20, fp[0])), fy = Math.max(20, Math.min(Hg - 22, fp[1]));
         G += '<path id="rparrive" d="M' + f1(fx) + ' ' + fy + ' Q' + f1((fx + s0[0]) / 2 + (fy - s0[1]) * 0.15) + ' ' + f1((fy + s0[1]) / 2 + (s0[0] - fx) * 0.15) + ' ' + f1(s0[0]) + ' ' + f1(s0[1]) + '" fill="none" stroke="' + pc2 + '" stroke-width="3" stroke-dasharray="7 4"/>' +
           '<circle cx="' + f1(fx) + '" cy="' + fy + '" r="9" fill="' + pc2 + '" stroke="#fff" stroke-width="2"/><text x="' + f1(fx) + '" y="' + (fy + 4) + '" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">' + prev.n + '</text>' +
-          (function () { var big = prev.hit != null && !prev.ob && !prev.retee ? prev.hit + ' yd' : (RPN[prev.cat] || 'Shot'), dep = SG.arrivalDepth(prev.dir, putts[0].start.dist),
-            small = [(RPN[prev.cat] || 'Shot') + (prev.club ? ' · ' + prev.club : ''), dep || ''].filter(Boolean).join(' · '), w = Math.max(big.length * 7.6, small.length * 5.8) + 16, hh = 30, // v181: a tag like the others
+          (function () { var big = prev.hit != null && !prev.ob && !prev.retee ? prev.hit + ' yd' : (RPN[prev.sand ? 'bunker' : prev.cat] || 'Shot'), dep = SG.arrivalDepth(prev.dir, putts[0].start.dist),
+            small = [(RPN[prev.sand ? 'bunker' : prev.cat] || 'Shot') + (prev.club ? ' · ' + prev.club : ''), dep || ''].filter(Boolean).join(' · '), w = Math.max(big.length * 7.6, small.length * 5.8) + 16, hh = 30, // v181: a tag like the others
             tx = fx > Wg / 2 ? fx - 14 - w : fx + 14, ty = Math.max(6, Math.min(Hg - 30 - hh, fy - hh / 2)); tx = Math.max(6, Math.min(Wg - 6 - w, tx)); arrLab = { x: f1(fx), y: f1(fy), bx: f1(tx), by: f1(ty), w: f1(w), hh: hh };
             return '<g id="rparrlbl"><rect x="' + f1(tx) + '" y="' + f1(ty) + '" width="' + f1(w) + '" height="' + hh + '" rx="8" fill="#fff" fill-opacity=".96" stroke="' + pc2 + '" stroke-width="1.6"/>' +
               '<text x="' + f1(tx + 8) + '" y="' + f1(ty + 14) + '" font-size="12.5" font-weight="800" fill="#111">' + esc(big) + '</text><text x="' + f1(tx + 8) + '" y="' + f1(ty + 25) + '" font-size="9.5" font-weight="600" fill="#444">' + esc(small) + '</text></g>'; })(); } // v160 (Scott): the yardage of the shot onto the green
       GEO.green = { ix: ix, iy: iy, IR: IR, PK: PK, rings: [3, 5, 10, 20, 30, 40, 60].filter(function (f) { return f < mft; }), arrive: null, putts: [] };
       if (prev) { var gfa = prev.fromAng != null ? prev.fromAng : 270, gfp = pt(ix, iy, IR + 26, gfa);
-        GEO.green.arrive = { a: [f1(Math.max(20, Math.min(Wg - 20, gfp[0]))), f1(Math.max(20, Math.min(Hg - 22, gfp[1])))], col: RPC[prev.cat] || '#333', n: prev.n,
-          big: prev.hit != null && !prev.ob && !prev.retee ? prev.hit + ' yd' : (RPN[prev.cat] || 'Shot'), small: [(RPN[prev.cat] || 'Shot') + (prev.club ? ' · ' + prev.club : ''), SG.arrivalDepth(prev.dir, putts[0].start.dist) || ''].filter(Boolean).join(' · '), lab: arrLab }; }
+        GEO.green.arrive = { a: [f1(Math.max(20, Math.min(Wg - 20, gfp[0]))), f1(Math.max(20, Math.min(Hg - 22, gfp[1])))], col: RPC[prev.sand ? 'bunker' : prev.cat] || '#333', n: prev.n,
+          big: prev.hit != null && !prev.ob && !prev.retee ? prev.hit + ' yd' : (RPN[prev.sand ? 'bunker' : prev.cat] || 'Shot'), small: [(RPN[prev.sand ? 'bunker' : prev.cat] || 'Shot') + (prev.club ? ' · ' + prev.club : ''), SG.arrivalDepth(prev.dir, putts[0].start.dist) || ''].filter(Boolean).join(' · '), lab: arrLab }; }
       var pp = s0, fin = '', st0 = [], en0 = [];
       putts.forEach(function (p, k) {
         var st = pp, holed = p.end.lie === 'holed', nr = h.rows[p.n] || {}, ed = nr.dir || p.dir || '';
