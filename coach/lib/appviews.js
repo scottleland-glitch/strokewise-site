@@ -113,6 +113,8 @@
   }
   function tipBtn(key, icon, label) { return '<button type="button" class="infobtn tipbtn" data-act="info" data-v="' + key + '" aria-controls="tip-' + key + '" aria-expanded="' + !!infoOpen[key] + '" aria-label="' + (label || 'More info') + '"><span>' + icon + '</span></button>'; }
   function tipLbl(key, text) { return '<button type="button" class="tiplbl" data-act="info" data-v="' + key + '" aria-controls="tip-' + key + '" aria-expanded="' + !!infoOpen[key] + '">' + text + '</button>'; }
+  // v388 (Scott): bunker strokes gained is ours, not a Tour category
+  var BNK_NOTE = 'Not an official PGA Tour category: the Tour counts these shots in Around the green. It is worked out the same way as every other shot, and shown on its own because it tells you if bunker play needs practice.';
   function tipText(key, html) { return '<div class="infotext tippop" id="tip-' + key + '"' + (infoOpen[key] ? '' : ' hidden') + '>' + html + '</div>'; }
   var infoOpen = {};
   function infoize(root) {
@@ -144,7 +146,7 @@
     ['ott', 'Off the tee (OTT)', '#1f73c9', 'Tee shots on par 4s and 5s.'],
     ['app', 'Approach (APP)', '#2e9d4f', 'Shots from more than 30 yd that are not tee shots on par 4s and 5s (par-3 tee shots count here).'],
     ['arg', 'Around the green (ARG)', '#e8871e', 'Shots from 30 yd and in that are not on the green (bunker shots have their own line).'],
-    ['bnk', 'Bunker (BNK)', '#c9a227', 'Shots from a greenside bunker, 50 yd and in. Fairway bunker shots count as approach.'],
+    ['bnk', 'Bunker (BNK)', '#c9a227', 'Shots from a greenside bunker, 50 yd and in. Fairway bunker shots count as approach. ' + BNK_NOTE],
     ['putt', 'Putting (PUTT)', '#7c4dcc', 'Every stroke from the green.']];
   var ST_PCT = [ // id, title, colour, help
     ['fir', 'Fairways hit', '#1f73c9', 'Tee shots on par 4s and 5s that finished in the fairway (layups left out). A round with no par 4s or 5s has no point.'],
@@ -1433,8 +1435,8 @@
       '<p class="tkdrill"><b>Try:</b> ' + esc(F.drill) + '</p>' + (function () { var x = MYGAME.drillFocus(F); // v143 Log this drill → practice log, filled in
         return x ? '<button class="prdrill" id="prdrill" data-act="prdrill" data-v="' + esc(x.spoke + '|' + x.focus) + '" data-who="' + esc(r.player || playerName()) + '">⏱ Log this drill · ' + esc(x.focus) + '</button>' : ''; })() + '</div>';
     out += '<div class="tktiles" id="tktiles">' + T.tiles.map(function (t) {
-      return '<div class="tktile frost" data-area="' + t.k + '"><span class="tkth">' + esc(t.name) + '</span><span class="tksg ' + sgCls(t.sg) + '">' + fmtSG(t.sg) + ' SG</span>' +
-        (t.norm != null ? '<small class="tkusual">usually ' + fmtSG(t.norm) + '</small>' : '') + (t.k === 'putting' ? tkPuttBrk(r) || tkPic(t.pic) : tkPic(t.pic)) + (t.bars ? tkPic(t.bars) : '') + '<p>' + esc(t.text) + '</p></div>'; }).join('') + '</div>';
+      return '<div class="tktile frost" data-area="' + t.k + '"><span class="tkth">' + esc(t.name) + (t.k === 'bunker' ? ' ' + tipBtn('bnksg', 'i', 'About bunker strokes gained') : '') + '</span><span class="tksg ' + sgCls(t.sg) + '">' + fmtSG(t.sg) + ' SG</span>' +
+        (t.norm != null ? '<small class="tkusual">usually ' + fmtSG(t.norm) + '</small>' : '') + (t.k === 'putting' ? tkPuttBrk(r) || tkPic(t.pic) : tkPic(t.pic)) + (t.bars ? tkPic(t.bars) : '') + '<p>' + esc(t.text) + '</p>' + (t.k === 'bunker' ? tipText('bnksg', BNK_NOTE) : '') + '</div>'; }).join('') + '</div>';
     if (T.good.length) out += '<p class="tkgood frost" id="tkgood"><b>Went well:</b> ' + esc(T.good.join(', ')) + '.</p>';
     return out + '</section>';
   }

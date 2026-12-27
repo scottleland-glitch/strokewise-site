@@ -3521,3 +3521,8 @@
 .appui .chglv { stroke: #17301f; stroke-width: 1.6; stroke-dasharray: 5 3; opacity: .55; } .appui .chglv.after { opacity: 1; stroke-width: 2.2; } .appui .chglv.after.up { stroke: #1f8a4c; } .appui .chglv.after.down { stroke: #b0473f; }
 .appui .chgsay { display: flex; align-items: center; gap: 10px; margin: 6px 4px 4px; font-size: 13px; line-height: 1.35; color: #2c3d33; text-align: left; } .appui .chgsay .chgd { flex: none; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; } .appui .chgsay .chgd.up { color: #1b7a43; } .appui .chgsay .chgd.down { color: #b0473f; }
 .appui .chgrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid rgba(23,48,31,.12); } .appui .chgrow b { display: block; font-size: 15px; } .appui .chgrow small { font-size: 12.5px; color: #4a5866; }
+
+/* v388: the i beside Bunker on the round takeaway */
+.appui .tktile .infobtn { min-width: 32px; min-height: 32px; margin: -9px 0 -9px -3px; }
+.appui .tktile .infobtn span { width: 18px; height: 18px; font: italic 400 11px/17px Georgia, serif; }
+.appui .tktile .tippop { margin: 6px 0 0; padding: 7px 9px; font-size: 12px; line-height: 1.4; }
